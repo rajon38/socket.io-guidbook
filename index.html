@@ -1,0 +1,2710 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Socket.IO শেখার সম্পূর্ণ গাইডবুক 🔌</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg-deep: #050810;
+        --bg-main: #080d18;
+        --bg-card: #0c1220;
+        --bg-card-hover: #111828;
+        --bg-code: #040710;
+        --bg-reader: #080e1c;
+        --border: #162040;
+        --border-active: #2a4080;
+        --text-primary: #dde8ff;
+        --text-secondary: #8090c0;
+        --text-muted: #445580;
+        --text-body: #b0c0e0;
+        --accent-main: #25c2a0;
+        --accent-blue: #4a90e2;
+        --accent-white: #e8f0ff;
+        --accent-green: #52c97a;
+        --accent-yellow: #ffd060;
+        --accent-red: #ff6b63;
+        --accent-orange: #ffaa33;
+        --accent-purple: #c47aff;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: "Noto Sans Bengali","Syne",sans-serif; background: var(--bg-deep); color: var(--text-primary); line-height: 1.75; min-height: 100vh; }
+      body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 20% 0%,rgba(37,194,160,.06) 0%,transparent 50%), radial-gradient(ellipse at 80% 0%,rgba(74,144,226,.05) 0%,transparent 50%), radial-gradient(ellipse at 50% 100%,rgba(37,194,160,.04) 0%,transparent 55%); pointer-events: none; z-index: 0; }
+      .container { max-width: 820px; margin: 0 auto; padding: 32px 18px; position: relative; z-index: 1; }
+
+      /* HEADER */
+      .header { text-align: center; margin-bottom: 36px; animation: fadeDown .7s ease; }
+      @keyframes fadeDown { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: translateY(0); } }
+      .logo-wrap { display: block; margin-bottom: 12px; line-height: 0; animation: pulse 3.5s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+      .header h1 { font-family:"Syne","Noto Sans Bengali",sans-serif; font-size: 30px; font-weight: 800; background: linear-gradient(135deg,#25c2a0,#4a90e2,#c47aff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+      .header .sub { color: var(--text-muted); font-size: 14px; margin-top: 5px; }
+      .header .badge { display: inline-block; margin-top: 10px; padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; background: rgba(37,194,160,.1); color: var(--accent-main); border: 1px solid rgba(37,194,160,.22); }
+
+      /* PROGRESS */
+      .progress-box { max-width: 480px; margin: 20px auto 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+      .progress-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+      .progress-row .done-label { color: var(--accent-main); font-weight: 600; }
+      .pbar { background: var(--bg-deep); border-radius: 10px; height: 10px; overflow: hidden; }
+      .pfill { height: 100%; width: 0%; background: linear-gradient(90deg,#25c2a0,#4a90e2); border-radius: 10px; transition: width .5s cubic-bezier(.22,1,.36,1); box-shadow: 0 0 14px rgba(37,194,160,.35); }
+
+      /* PHASE */
+      .phase { margin-bottom: 34px; }
+      .phase-head { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; }
+      .phase-ico { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0; border: 2px solid; }
+      .phase-lbl { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+      .phase-ttl { font-size: 18px; font-weight: 700; }
+
+      /* TIMELINE */
+      .timeline { margin-left: 23px; padding-left: 28px; border-left: 2px solid; }
+
+      /* TOPIC CARD */
+      .tcard { background: var(--bg-card); border: 1px solid var(--border); border-radius: 13px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: all .2s; position: relative; }
+      .tcard:hover { background: var(--bg-card-hover); border-color: var(--border-active); transform: translateX(2px); }
+      .tcard.open { border-color: var(--border-active); background: var(--bg-card-hover); }
+      .tcard::before { content: ""; position: absolute; left: -35px; top: 18px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--dot-color,#888); background: var(--dot-bg, var(--bg-deep)); transition: all .3s; box-shadow: var(--dot-shadow,none); }
+
+      .ttop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .tleft { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+      .tnum { font-family:"JetBrains Mono",monospace; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; flex-shrink: 0; }
+      .tname { font-weight: 600; font-size: 14.5px; }
+      .tcard.done .tname { text-decoration: line-through; opacity: .45; }
+      .tright { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+      .readbtn { padding: 4px 12px; border-radius: 7px; border: 1px solid; background: transparent; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; font-family:"Noto Sans Bengali",sans-serif; }
+      .readbtn:hover { filter: brightness(1.3); }
+      .chkbtn { width: 26px; height: 26px; border-radius: 6px; border: 2px solid; background: transparent; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; transition: all .2s; color: inherit; padding: 0; }
+      .chkbtn.on { color: #fff; }
+      .arr { color: var(--text-muted); font-size: 15px; transition: transform .2s; user-select: none; }
+      .tcard.open .arr { transform: rotate(180deg); }
+
+      /* DETAILS */
+      .tdetails { display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+      .tcard.open .tdetails { display: block; animation: slideD .3s ease; }
+      @keyframes slideD { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+      .dlabel { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+      .ditem { padding: 5px 0 5px 16px; font-size: 13px; color: #90b8d8; border-left: 2px solid; margin-bottom: 2px; }
+      .clabel { font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin: 14px 0 6px; }
+      .cblock { background: var(--bg-code); border: 1px solid var(--border); border-radius: 9px; padding: 32px 14px 12px; font-family:"JetBrains Mono",monospace; font-size: 12px; color: var(--accent-main); line-height: 1.7; overflow-x: auto; white-space: pre-wrap; word-break: break-all; position: relative; }
+      .cblock-text { display: block; }
+      .cpbtn { position: absolute; top: 7px; right: 7px; background: rgba(37,194,160,.1); border: 1px solid rgba(37,194,160,.2); color: var(--accent-main); font-size: 10px; padding: 3px 9px; border-radius: 5px; cursor: pointer; font-family:"Syne",sans-serif; transition: all .2s; }
+      .cpbtn:hover { background: rgba(37,194,160,.25); }
+
+      /* READER */
+      .reader-overlay { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(2,4,10,.92); backdrop-filter: blur(10px); }
+      .reader-overlay.active { display: flex; justify-content: center; align-items: flex-start; padding: 20px; overflow-y: auto; animation: fadeIn .25s ease; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      .reader-panel { background: var(--bg-reader); border: 1px solid var(--border-active); border-radius: 18px; max-width: 740px; width: 100%; margin: 20px auto; animation: slideUp .35s ease; box-shadow: 0 20px 60px rgba(0,0,0,.85), 0 0 50px rgba(37,194,160,.06); }
+      @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      .reader-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+      .rh-left { flex: 1; }
+      .rh-phase { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+      .rh-title { font-size: 20px; font-weight: 700; }
+      .rh-num { font-family:"JetBrains Mono",monospace; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 6px; }
+      .close-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s; flex-shrink: 0; }
+      .close-btn:hover { background: #1a3a6a; color: #fff; border-color: var(--accent-blue); }
+      .reader-body { padding: 24px; }
+      .r-section { margin-bottom: 24px; }
+      .r-section:last-child { margin-bottom: 0; }
+      .r-h2 { font-size: 16px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+      .r-p { font-size: 14px; color: var(--text-body); line-height: 1.85; margin-bottom: 10px; }
+      .r-ul { margin: 8px 0 12px 20px; }
+      .r-ul li { font-size: 13.5px; color: var(--text-body); margin-bottom: 5px; line-height: 1.7; }
+      .r-note { background: rgba(255,208,96,.06); border-left: 3px solid var(--accent-yellow); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13px; color: #ddd; }
+      .r-tip  { background: rgba(37,194,160,.06); border-left: 3px solid var(--accent-main); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13px; color: #ddd; }
+      .r-warn { background: rgba(255,107,99,.06); border-left: 3px solid var(--accent-red); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13px; color: #ddd; }
+      .r-info { background: rgba(74,144,226,.06); border-left: 3px solid var(--accent-blue); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13px; color: #ddd; }
+      .r-code { background: var(--bg-code); border: 1px solid var(--border); border-radius: 9px; padding: 32px 16px 14px; font-family:"JetBrains Mono",monospace; font-size: 12.5px; color: var(--accent-main); line-height: 1.7; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 10px 0; position: relative; }
+      .r-comment { color: #2a5040; }
+      .r-output  { color: #607090; font-style: italic; }
+      .reader-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .nav-btn { padding: 8px 18px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .2s; font-family:"Noto Sans Bengali",sans-serif; }
+      .nav-btn:hover:not(:disabled) { background: var(--bg-card-hover); border-color: var(--border-active); color: var(--text-primary); }
+      .nav-btn.primary { background: rgba(37,194,160,.12); border-color: rgba(37,194,160,.3); color: var(--accent-main); }
+      .nav-btn.primary:hover { background: rgba(37,194,160,.22); }
+      .nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+      .footer { text-align: center; margin-top: 44px; padding: 22px 0; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 13px; line-height: 1.9; }
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: var(--bg-deep); }
+      ::-webkit-scrollbar-thumb { background: #162040; border-radius: 3px; }
+
+      @media (max-width: 600px) {
+        .container { padding: 18px 12px; }
+        .header h1 { font-size: 23px; }
+        .phase-ttl { font-size: 15.5px; }
+        .tname { font-size: 13px; }
+        .timeline { margin-left: 18px; padding-left: 22px; }
+        .tcard::before { left: -29px; width: 10px; height: 10px; }
+        .reader-panel { margin: 10px; border-radius: 14px; }
+        .reader-header { padding: 16px 18px 14px; }
+        .reader-body { padding: 18px; }
+        .rh-title { font-size: 17px; }
+        .readbtn { padding: 3px 8px; font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <span class="logo-wrap">
+          <svg width="82" height="82" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="100" cy="100" r="96" fill="url(#sio-outer)" opacity="0.15"/>
+            <circle cx="100" cy="100" r="92" fill="#0d1117"/>
+            <circle cx="100" cy="100" r="92" fill="none" stroke="url(#sio-ring)" stroke-width="5"/>
+            <path d="M 68 55 C 35 55 18 72 18 100 C 18 128 35 145 68 145" stroke="url(#sio-grad)" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <path d="M 132 55 C 165 55 182 72 182 100 C 182 128 165 145 132 145" stroke="url(#sio-grad2)" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <path d="M 108 56 L 88 104 L 102 104 L 92 144 L 120 88 L 104 88 Z" fill="url(#sio-bolt)" />
+            <circle cx="100" cy="100" r="30" fill="url(#sio-glow)" opacity="0.18"/>
+            <defs>
+              <radialGradient id="sio-outer" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#25c2a0"/>
+                <stop offset="100%" stop-color="#4a90e2" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="sio-ring" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#25c2a0"/>
+                <stop offset="100%" stop-color="#4a90e2"/>
+              </linearGradient>
+              <linearGradient id="sio-grad" x1="18" y1="55" x2="68" y2="145" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#25c2a0"/>
+                <stop offset="100%" stop-color="#1a9070"/>
+              </linearGradient>
+              <linearGradient id="sio-grad2" x1="132" y1="55" x2="182" y2="145" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#4a90e2"/>
+                <stop offset="100%" stop-color="#2a60b0"/>
+              </linearGradient>
+              <linearGradient id="sio-bolt" x1="88" y1="56" x2="120" y2="144" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#c0e8ff"/>
+              </linearGradient>
+              <radialGradient id="sio-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#25c2a0"/>
+                <stop offset="100%" stop-color="#25c2a0" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </span>
+        <h1>Socket.IO শেখার সম্পূর্ণ গাইডবুক</h1>
+        <p class="sub">শূন্য থেকে প্রো — সহজ বাংলায় Real-time Web সম্পূর্ণ টিউটোরিয়াল</p>
+        <span class="badge">🔌 ৩১টি টপিক · ৮টি ফেজ · সম্পূর্ণ টিউটোরিয়াল</span>
+        <div class="progress-box">
+          <div class="progress-row">
+            <span>অগ্রগতি</span>
+            <span class="done-label" id="pText">0/31 সম্পন্ন (0%)</span>
+          </div>
+          <div class="pbar"><div class="pfill" id="pFill"></div></div>
+        </div>
+      </div>
+      <div id="roadmap"></div>
+      <div class="footer">
+        🎯 টিপস: প্রতিটি টপিক browser এ হাতে-কলমে প্র্যাক্টিস করো। "📖 পড়ুন" বাটনে ক্লিক করে বিস্তারিত শিখো।<br/>
+        শেষ করলে ✓ মার্ক করো — তোমার অগ্রগতি সেভ থাকবে! · Socket.IO v4.x compatible
+      </div>
+    </div>
+
+    <div class="reader-overlay" id="readerOverlay">
+      <div class="reader-panel" id="readerPanel"></div>
+    </div>
+
+    <script>
+      const TOTAL = 31;
+
+      const PHASES = [
+        { phase: "Phase 1", title: "ভিত্তি ও WebSocket পরিচিতি",        color: "#25c2a0", icon: "🧱" },
+        { phase: "Phase 2", title: "Events ও Emit",                       color: "#4a90e2", icon: "📡" },
+        { phase: "Phase 3", title: "Rooms ও Namespaces",                  color: "#c47aff", icon: "🏠" },
+        { phase: "Phase 4", title: "Advanced Communication Patterns",     color: "#ffaa33", icon: "⚡" },
+        { phase: "Phase 5", title: "Authentication ও Security",           color: "#ff6b63", icon: "🔐" },
+        { phase: "Phase 6", title: "Scaling ও Production",               color: "#52c97a", icon: "📈" },
+        { phase: "Phase 7", title: "Real-world Projects",                 color: "#60b8ff", icon: "🏗️" },
+        { phase: "Phase 8", title: "Advanced ও Performance",             color: "#ff6b99", icon: "🧠" },
+      ];
+
+      const TOPICS = [
+
+        // ── PHASE 1 ─────────────────────────────────────────────────
+        {
+          id: 1, phase: 0,
+          name: "Socket.IO কী এবং কেন দরকার?",
+          points: ["WebSocket vs HTTP পার্থক্য", "Socket.IO কী করে?", "Real-time use cases", "Socket.IO vs plain WebSocket"],
+          cmd: "# Socket.IO ছাড়া real-time:\n# polling: setInterval(() => fetch('/updates'), 1000)\n\n# Socket.IO দিয়ে:\nio.on('connection', socket => {\n  socket.emit('message', 'Hello!')\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔌 Socket.IO কী?</div>
+  <p class="r-p">Socket.IO হলো একটি JavaScript library যা browser ও server এর মধ্যে <b>real-time, bidirectional, event-based communication</b> তৈরি করে। HTTP এর মতো client request পাঠায় না — server যেকোনো সময় client কে data push করতে পারে!</p>
+  <div class="r-note">💡 সহজ কথায়: HTTP = চিঠি পাঠানো (একবার পাঠাও, একবার উত্তর পাও)। Socket.IO = ফোনে কথা বলা (দুই দিক থেকে যেকোনো সময় কথা বলা যায়)।</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">⚔️ WebSocket vs HTTP</div>
+  <div class="r-code">HTTP (Traditional):
+  Client → Request → Server
+  Server → Response → Client
+  (connection বন্ধ হয়ে যায়)
+  ❌ Server নিজে থেকে push করতে পারে না
+
+WebSocket:
+  Client ↔ Server (persistent connection)
+  ✅ দুই দিক থেকে যেকোনো সময় data পাঠানো যায়
+  ✅ Low latency, কম overhead
+
+Socket.IO:
+  ✅ WebSocket এর উপরে built
+  ✅ Auto-reconnect, fallback (polling)
+  ✅ Rooms, Namespaces, Broadcasting
+  ✅ Node.js + browser দুটোতেই কাজ করে</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🎯 কোথায় ব্যবহার হয়?</div>
+  <ul class="r-ul">
+    <li><b>Live Chat</b> — WhatsApp web, Slack এর মতো messaging</li>
+    <li><b>Real-time Notifications</b> — Facebook like notification</li>
+    <li><b>Multiplayer Games</b> — Online chess, card games</li>
+    <li><b>Live Dashboard</b> — Stock price, server monitoring</li>
+    <li><b>Collaborative Editing</b> — Google Docs এর মতো</li>
+    <li><b>Live Location Tracking</b> — Ride-sharing, delivery tracking</li>
+  </ul>
+  <div class="r-tip">✅ Best Practice: HTTP API দিয়ে initial data load করো, Socket.IO দিয়ে real-time updates করো। দুটো একসাথে ব্যবহার করাই best approach।</div>
+</div>`
+        },
+        {
+          id: 2, phase: 0,
+          name: "Install ও প্রথম Server",
+          points: ["npm install socket.io", "Express সাথে setup", "CDN দিয়ে client", "Basic server চালু করা"],
+          cmd: "npm init -y\nnpm install socket.io express\nnode server.js\n# http://localhost:3000",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">📦 Install করো</div>
+  <div class="r-code"><span class="r-comment"># নতুন project তৈরি করো</span>
+mkdir my-socket-app && cd my-socket-app
+npm init -y
+
+<span class="r-comment"># Socket.IO ও Express install করো</span>
+npm install socket.io express</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🖥️ Server (server.js)</div>
+  <div class="r-code"><span class="r-comment">// server.js</span>
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+<span class="r-comment">// HTML serve করো</span>
+app.get('/', (req, res) => {
+  res.sendFile(__dirname + '/index.html');
+});
+
+<span class="r-comment">// Client connect হলে</span>
+io.on('connection', (socket) => {
+  console.log('Client connected:', socket.id);
+
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+  });
+});
+
+server.listen(3000, () => {
+  console.log('Server running on http://localhost:3000');
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🌐 Client (index.html)</div>
+  <div class="r-code"><span class="r-comment">&lt;!-- index.html --&gt;</span>
+&lt;script src="/socket.io/socket.io.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const socket = io();  <span class="r-comment">// auto-connect to same server</span>
+
+  socket.on('connect', () => {
+    console.log('Connected! ID:', socket.id);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Disconnected');
+  });
+&lt;/script&gt;</div>
+  <div class="r-note">💡 <code>/socket.io/socket.io.js</code> file টা Socket.IO server automatically serve করে — আলাদা করে copy করতে হয় না।</div>
+  <div class="r-tip">✅ Best Practice: Server এ <code>http.createServer(app)</code> দিয়ে server তৈরি করো। শুধু <code>app.listen()</code> দিলে Socket.IO কাজ করবে না।</div>
+</div>`
+        },
+        {
+          id: 3, phase: 0,
+          name: "Connection ও socket.id",
+          points: ["Connection lifecycle", "socket.id কী", "io.sockets.sockets — সব connected clients", "Connected clients count"],
+          cmd: "io.on('connection', socket => {\n  console.log(socket.id) // unique ID\n  console.log(io.engine.clientsCount) // total\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔗 Connection Lifecycle</div>
+  <p class="r-p">প্রতিটা client connect হলে একটা unique <code>socket.id</code> পায় — যেমন <code>zBJ2aBcDeFgH</code>। Disconnect হলে সেই ID আর নেই।</p>
+  <div class="r-code">io.on('connection', (socket) => {
+  <span class="r-comment">// প্রতিটা client এর unique ID</span>
+  console.log('Connected:', socket.id);
+
+  <span class="r-comment">// Client এর IP address</span>
+  console.log('IP:', socket.handshake.address);
+
+  <span class="r-comment">// Query params (connect করার সময় পাঠানো)</span>
+  console.log('Token:', socket.handshake.auth.token);
+
+  <span class="r-comment">// Disconnect event</span>
+  socket.on('disconnect', (reason) => {
+    console.log('Disconnected:', socket.id, reason);
+    <span class="r-comment">// reason: 'transport close', 'ping timeout', etc.</span>
+  });
+
+  <span class="r-comment">// Connection error</span>
+  socket.on('connect_error', (err) => {
+    console.log('Error:', err.message);
+  });
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">📊 Connected Clients</div>
+  <div class="r-code"><span class="r-comment">// Total connected clients</span>
+const count = io.engine.clientsCount;
+console.log('Online:', count);
+
+<span class="r-comment">// সব socket IDs দেখো</span>
+const sockets = await io.fetchSockets();
+sockets.forEach(s => console.log(s.id));
+
+<span class="r-comment">// নির্দিষ্ট socket খোজো</span>
+const targetSocket = io.sockets.sockets.get(socketId);
+if (targetSocket) {
+  targetSocket.emit('message', 'Found you!');
+}</div>
+  <div class="r-tip">✅ Best Practice: socket.id কে user identifier হিসেবে ব্যবহার করো না — disconnect করলে পরিবর্তন হয়। আলাদা userId map করে রাখো।</div>
+</div>`
+        },
+        {
+          id: 4, phase: 0,
+          name: "CORS ও Connection Options",
+          points: ["CORS configuration", "Transport options", "Connection timeout", "Reconnection settings"],
+          cmd: "const io = new Server(server, {\n  cors: { origin: 'http://localhost:3000', methods: ['GET','POST'] },\n  transports: ['websocket', 'polling']\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🌐 CORS Setup</div>
+  <p class="r-p">Frontend ও Backend আলাদা port বা domain এ থাকলে CORS configure করতে হবে।</p>
+  <div class="r-code"><span class="r-comment">// Server side CORS</span>
+const io = new Server(server, {
+  cors: {
+    origin: "http://localhost:5173",  <span class="r-comment">// React/Vite port</span>
+    methods: ["GET", "POST"],
+    credentials: true
+  }
+});
+
+<span class="r-comment">// Multiple origins</span>
+const io = new Server(server, {
+  cors: {
+    origin: ["http://localhost:3000", "https://myapp.com"],
+    credentials: true
+  }
+});
+
+<span class="r-comment">// সব origin allow (⚠️ development only!)</span>
+const io = new Server(server, {
+  cors: { origin: "*" }
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">⚙️ Client Connection Options</div>
+  <div class="r-code"><span class="r-comment">// Client side options</span>
+const socket = io('http://localhost:3000', {
+  <span class="r-comment">// Auth token পাঠাও</span>
+  auth: { token: 'your-jwt-token' },
+
+  <span class="r-comment">// Transport order</span>
+  transports: ['websocket', 'polling'],
+
+  <span class="r-comment">// Reconnection settings</span>
+  reconnection: true,
+  reconnectionAttempts: 5,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
+
+  <span class="r-comment">// Timeout</span>
+  timeout: 20000,
+});</div>
+  <div class="r-tip">✅ Best Practice: Production এ <code>transports: ['websocket']</code> দাও — polling fallback skip করলে faster। কিন্তু firewall issues থাকলে দুটোই রাখো।</div>
+</div>`
+        },
+
+        // ── PHASE 2 ─────────────────────────────────────────────────
+        {
+          id: 5, phase: 1,
+          name: "emit() — Event পাঠানো",
+          points: ["socket.emit() — একজনকে", "io.emit() — সবাইকে", "Custom event names", "Data পাঠানো (object, array, string)"],
+          cmd: "socket.emit('message', { text: 'Hello' })\nio.emit('broadcast', 'Everyone sees this')\nsocket.broadcast.emit('news', data)",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">📤 emit() — Event পাঠাও</div>
+  <p class="r-p"><code>emit(eventName, data)</code> দিয়ে যেকোনো নামের event পাঠানো যায়। Receiver সেই নামে <code>on()</code> দিয়ে listen করবে।</p>
+  <div class="r-code"><span class="r-comment">// Server → একজন client কে</span>
+socket.emit('welcome', { message: 'Hello!', time: Date.now() });
+
+<span class="r-comment">// Server → সব connected clients কে</span>
+io.emit('announcement', 'Server restarting in 5 minutes');
+
+<span class="r-comment">// Server → sender ছাড়া বাকি সবাইকে</span>
+socket.broadcast.emit('user-joined', { id: socket.id });
+
+<span class="r-comment">// Client → Server</span>
+socket.emit('chat-message', { text: 'হ্যালো!', user: 'Alice' });
+
+<span class="r-comment">// অনেক argument পাঠানো যায়</span>
+socket.emit('update', 'status', 42, { active: true });</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">📥 on() — Event receive করো</div>
+  <div class="r-code"><span class="r-comment">// Server side listen</span>
+io.on('connection', (socket) => {
+  socket.on('chat-message', (data) => {
+    console.log('Message from', socket.id, ':', data);
+  });
+
+  <span class="r-comment">// Multiple args receive</span>
+  socket.on('update', (type, count, meta) => {
+    console.log(type, count, meta);
+  });
+});
+
+<span class="r-comment">// Client side listen</span>
+socket.on('welcome', (data) => {
+  console.log('Server says:', data.message);
+});
+
+socket.on('announcement', (text) => {
+  alert(text);
+});</div>
+  <div class="r-note">💡 Event name যেকোনো string হতে পারে — 'message', 'chat', 'update', 'ping' ইত্যাদি। Reserved events: 'connect', 'disconnect', 'error' — এগুলো নিজে define করতে হয় না।</div>
+</div>`
+        },
+        {
+          id: 6, phase: 1,
+          name: "on() ও Event Listeners",
+          points: ["socket.on() — এক event বারবার", "socket.once() — শুধু একবার", "socket.off() — listener সরানো", "removeAllListeners()"],
+          cmd: "socket.on('message', handler)\nsocket.once('init', handler)\nsocket.off('message', handler)\nsocket.removeAllListeners('message')",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">👂 Event Listener Methods</div>
+  <div class="r-code"><span class="r-comment">// on() — প্রতিবার event আসলে call হয়</span>
+socket.on('message', (data) => {
+  console.log('Message:', data);
+});
+
+<span class="r-comment">// once() — শুধু প্রথমবার</span>
+socket.once('server-config', (config) => {
+  <span class="r-comment">// Connect এর পর একবারই config পাবো</span>
+  initApp(config);
+});
+
+<span class="r-comment">// off() — নির্দিষ্ট listener সরাও</span>
+const handler = (data) => console.log(data);
+socket.on('news', handler);
+<span class="r-comment">// পরে সরাতে:</span>
+socket.off('news', handler);
+
+<span class="r-comment">// সব listeners সরাও</span>
+socket.removeAllListeners('news');
+
+<span class="r-comment">// সব events এর সব listeners সরাও</span>
+socket.removeAllListeners();</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🎯 Server side listener management</div>
+  <div class="r-code"><span class="r-comment">// Server — connection এ listener add/remove</span>
+io.on('connection', (socket) => {
+
+  <span class="r-comment">// Disconnect হলে cleanup</span>
+  socket.on('disconnect', () => {
+    socket.removeAllListeners();
+  });
+
+  <span class="r-comment">// Listeners এর list দেখো</span>
+  console.log(socket.eventNames());
+  <span class="r-output">['disconnect', 'message', ...]</span>
+
+  <span class="r-comment">// Listener count দেখো</span>
+  console.log(socket.listenerCount('message'));
+});</div>
+  <div class="r-warn">⚠️ Memory Leak: Connection এ listener add করলে disconnect এ সরিয়ে দাও। নাহলে প্রতিটা reconnect এ নতুন listener জমে memory leak হয়।</div>
+</div>`
+        },
+        {
+          id: 7, phase: 1,
+          name: "Acknowledgements (Callback)",
+          points: ["emit এর সাথে callback", "Server থেকে confirmation", "Error handling in ack", "Timeout with ack"],
+          cmd: "socket.emit('save', data, (response) => {\n  console.log(response.status)\n})\n// Server: callback(err, result)",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">✅ Acknowledgements — Confirmation পাও</div>
+  <p class="r-p">Acknowledgement মানে emit করার পর server থেকে confirmation পাওয়া। HTTP request/response এর মতো — কিন্তু Socket.IO তে।</p>
+  <div class="r-code"><span class="r-comment">// Client side — callback দিয়ে emit</span>
+socket.emit('save-message', { text: 'Hello' }, (response) => {
+  if (response.error) {
+    console.error('Save failed:', response.error);
+  } else {
+    console.log('Saved! ID:', response.id);
+  }
+});
+
+<span class="r-comment">// Server side — callback call করো</span>
+socket.on('save-message', (data, callback) => {
+  try {
+    const id = saveToDatabase(data);
+    callback({ status: 'ok', id });
+  } catch (err) {
+    callback({ error: err.message });
+  }
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">⏱️ Timeout সহ Acknowledgement</div>
+  <div class="r-code"><span class="r-comment">// Socket.IO v4.4+ এ timeout support</span>
+socket.timeout(5000).emit('save', data, (err, response) => {
+  if (err) {
+    <span class="r-comment">// ৫ সেকেন্ডে server respond করেনি</span>
+    console.error('Timeout!');
+  } else {
+    console.log('Response:', response);
+  }
+});
+
+<span class="r-comment">// Async/await style (v4.6+)</span>
+try {
+  const response = await socket.timeout(5000).emitWithAck('save', data);
+  console.log('Saved:', response);
+} catch (err) {
+  console.error('Timeout or error:', err);
+}</div>
+  <div class="r-tip">✅ Best Practice: Important operations এ (save, delete, payment) সবসময় acknowledgement ব্যবহার করো। এতে client জানবে operation সফল হয়েছে কিনা।</div>
+</div>`
+        },
+
+        // ── PHASE 3 ─────────────────────────────────────────────────
+        {
+          id: 8, phase: 2,
+          name: "Rooms — Group Communication",
+          points: ["socket.join(room)", "socket.leave(room)", "io.to(room).emit()", "socket.rooms দেখো"],
+          cmd: "socket.join('room1')\nio.to('room1').emit('msg', data)\nsocket.leave('room1')\nsocket.rooms // Set of rooms",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🏠 Rooms — Group এ ভাগ করো</div>
+  <p class="r-p">Room হলো arbitrary channel যেখানে socket গুলো join করতে পারে। একটা room এ message পাঠালে শুধু সেই room এর members পাবে।</p>
+  <div class="r-code"><span class="r-comment">// Server: room এ যোগ করো</span>
+io.on('connection', (socket) => {
+
+  socket.on('join-room', (roomName) => {
+    socket.join(roomName);
+    console.log(socket.id, 'joined', roomName);
+
+    <span class="r-comment">// Room এর সবাইকে জানাও (sender সহ)</span>
+    io.to(roomName).emit('user-joined', {
+      userId: socket.id,
+      room: roomName
+    });
+  });
+
+  socket.on('leave-room', (roomName) => {
+    socket.leave(roomName);
+    io.to(roomName).emit('user-left', { userId: socket.id });
+  });
+
+  <span class="r-comment">// Room এ message পাঠাও</span>
+  socket.on('room-message', ({ room, text }) => {
+    io.to(room).emit('new-message', { text, from: socket.id });
+  });
+
+  <span class="r-comment">// এই socket কোন কোন room এ আছে</span>
+  console.log(socket.rooms);
+  <span class="r-output">Set { 'socket-id-itself', 'room1', 'room2' }</span>
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">📢 Room Emit Variants</div>
+  <div class="r-code"><span class="r-comment">// Room এর সবাইকে (sender সহ)</span>
+io.to('room1').emit('event', data);
+
+<span class="r-comment">// Room এর সবাইকে (sender বাদে)</span>
+socket.to('room1').emit('event', data);
+
+<span class="r-comment">// Multiple rooms একসাথে</span>
+io.to('room1').to('room2').emit('event', data);
+
+<span class="r-comment">// Room এর clients count</span>
+const room = io.sockets.adapter.rooms.get('room1');
+const count = room ? room.size : 0;
+console.log('Members in room1:', count);
+
+<span class="r-comment">// Room এর সব sockets</span>
+const sockets = await io.in('room1').fetchSockets();
+sockets.forEach(s => console.log(s.id));</div>
+  <div class="r-tip">✅ Best Practice: Chat app এ room name = conversation ID। Game এ room name = game session ID। User private room = user's own socket.id।</div>
+</div>`
+        },
+        {
+          id: 9, phase: 2,
+          name: "Namespaces — Logical Separation",
+          points: ["Default namespace '/'", "Custom namespace তৈরি", "Namespace middleware", "Namespace vs Room পার্থক্য"],
+          cmd: "const chat = io.of('/chat')\nconst admin = io.of('/admin')\nchat.on('connection', socket => { ... })",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🗂️ Namespaces — আলাদা Channel</div>
+  <p class="r-p">Namespace হলো Socket.IO connection এর logical separation। যেমন একই server এ <code>/chat</code> ও <code>/admin</code> আলাদা — একটার message অন্যটায় যায় না।</p>
+  <div class="r-code"><span class="r-comment">// Server: namespace তৈরি করো</span>
+const chatNS = io.of('/chat');
+const adminNS = io.of('/admin');
+const gameNS = io.of('/game');
+
+chatNS.on('connection', (socket) => {
+  console.log('Chat user connected:', socket.id);
+  socket.on('message', (data) => {
+    chatNS.emit('message', data);  <span class="r-comment">// chat users কে</span>
+  });
+});
+
+adminNS.on('connection', (socket) => {
+  console.log('Admin connected:', socket.id);
+});
+
+<span class="r-comment">// Client: namespace তে connect করো</span>
+const chatSocket = io('/chat');
+const adminSocket = io('/admin');
+
+chatSocket.on('message', (data) => { ... });
+adminSocket.on('alert', (data) => { ... });</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">⚔️ Namespace vs Room</div>
+  <div class="r-code">Namespace:
+  ✅ Client আলাদা socket connection তৈরি করে
+  ✅ Middleware আলাদা করা যায়
+  ✅ সম্পূর্ণ isolation
+  ❌ Multiple namespace = multiple connections
+
+Room:
+  ✅ Same connection এ থেকে group করা যায়
+  ✅ Dynamic — join/leave করা যায়
+  ✅ Lightweight
+  ❌ Namespace এর মতো isolation নেই
+
+সাধারণত:
+  Namespace → App এর major sections (chat, game, admin)
+  Room → Dynamic groups (chat rooms, game sessions)</div>
+  <div class="r-tip">✅ Best Practice: বেশিরভাগ app এ default namespace '/' যথেষ্ট। শুধু admin বা clearly different feature এর জন্য আলাদা namespace তৈরি করো।</div>
+</div>`
+        },
+        {
+          id: 10, phase: 2,
+          name: "Broadcasting — সবাইকে পাঠাও",
+          points: ["io.emit() — সবাইকে", "socket.broadcast.emit() — sender বাদে", "io.to(room).emit()", "socket.except().emit()"],
+          cmd: "io.emit('all', data)\nsocket.broadcast.emit('others', data)\nio.to('room').except(socketId).emit('data')",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">📢 Broadcasting — সব client কে message</div>
+  <div class="r-code"><span class="r-comment">// সব clients কে (sender সহ)</span>
+io.emit('global-alert', 'Server maintenance soon');
+
+<span class="r-comment">// Sender বাদে বাকি সবাইকে</span>
+socket.broadcast.emit('user-joined', { id: socket.id });
+
+<span class="r-comment">// নির্দিষ্ট room এ (sender সহ)</span>
+io.to('room1').emit('room-message', data);
+
+<span class="r-comment">// নির্দিষ্ট room এ (sender বাদে)</span>
+socket.to('room1').emit('room-message', data);
+
+<span class="r-comment">// নির্দিষ্ট socket বাদে সবাইকে</span>
+io.except(socket.id).emit('event', data);
+
+<span class="r-comment">// Multiple rooms বাদে</span>
+io.except(['room1', 'room2']).emit('event', data);
+
+<span class="r-comment">// নির্দিষ্ট socket ID তে</span>
+io.to(targetSocketId).emit('private', 'Only for you');</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🎯 Cheatsheet</div>
+  <div class="r-code">io.emit(ev, data)               → সবাই পাবে
+socket.emit(ev, data)           → শুধু এই socket
+socket.broadcast.emit(ev, data) → এই socket বাদে সবাই
+io.to(room).emit(ev, data)      → room এর সবাই (sender সহ)
+socket.to(room).emit(ev, data)  → room এর সবাই (sender বাদে)
+io.to(id).emit(ev, data)        → নির্দিষ্ট socket ID
+io.except(id).emit(ev, data)    → নির্দিষ্ট socket বাদে সবাই</div>
+</div>`
+        },
+
+        // ── PHASE 4 ─────────────────────────────────────────────────
+        {
+          id: 11, phase: 3,
+          name: "Middleware — Connection এ Logic",
+          points: ["io.use() middleware", "Auth token validate করা", "Connection reject করা", "Per-event middleware"],
+          cmd: "io.use((socket, next) => {\n  const token = socket.handshake.auth.token\n  if (!validToken(token)) next(new Error('Unauthorized'))\n  else next()\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🛡️ Middleware — Connection Filter</div>
+  <p class="r-p">Middleware হলো connection accept হওয়ার আগে code চালানোর সুযোগ। Authentication, validation, rate limiting সব এখানে করো।</p>
+  <div class="r-code"><span class="r-comment">// JWT Authentication middleware</span>
+const jwt = require('jsonwebtoken');
+
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+
+  if (!token) {
+    return next(new Error('Authentication required'));
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    socket.data.user = decoded;  <span class="r-comment">// socket এ user info রাখো</span>
+    next();
+  } catch (err) {
+    next(new Error('Invalid token'));
+  }
+});
+
+io.on('connection', (socket) => {
+  <span class="r-comment">// Middleware থেকে set করা data</span>
+  console.log('User:', socket.data.user.name);
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🔴 Connection Reject করো</div>
+  <div class="r-code"><span class="r-comment">// Client side — rejected connection handle</span>
+const socket = io({
+  auth: { token: 'my-jwt-token' }
+});
+
+socket.on('connect_error', (err) => {
+  console.error('Connection failed:', err.message);
+  <span class="r-comment">// err.message = 'Authentication required'</span>
+});
+
+<span class="r-comment">// Multiple middleware chain</span>
+io.use(authMiddleware);
+io.use(rateLimitMiddleware);
+io.use(loggingMiddleware);
+
+<span class="r-comment">// Namespace specific middleware</span>
+io.of('/admin').use(adminAuthMiddleware);</div>
+  <div class="r-tip">✅ Best Practice: Authentication সবসময় middleware এ করো — individual event handler এ না। একবার check করলে সব events এ প্রযোজ্য হয়।</div>
+</div>`
+        },
+        {
+          id: 12, phase: 3,
+          name: "socket.data — Per-socket Storage",
+          points: ["socket.data object", "User info store করা", "Middleware থেকে data set", "Cleanup on disconnect"],
+          cmd: "socket.data.userId = '42'\nsocket.data.username = 'Alice'\n// সব socket এ access করা যায়",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">💾 socket.data — Socket এর নিজস্ব Storage</div>
+  <p class="r-p"><code>socket.data</code> হলো per-socket plain object — এখানে যেকোনো data রাখা যায়। Middleware এ set করো, event handler এ use করো।</p>
+  <div class="r-code"><span class="r-comment">// Middleware এ user info set করো</span>
+io.use(async (socket, next) => {
+  const user = await getUserFromToken(socket.handshake.auth.token);
+  socket.data.user = user;
+  socket.data.joinedAt = Date.now();
+  next();
+});
+
+io.on('connection', (socket) => {
+  <span class="r-comment">// Event handler এ access করো</span>
+  socket.on('send-message', (text) => {
+    const { user } = socket.data;
+
+    io.to(user.roomId).emit('new-message', {
+      text,
+      from: user.name,
+      time: Date.now()
+    });
+  });
+
+  socket.on('disconnect', () => {
+    <span class="r-comment">// socket.data automatically cleanup হয়</span>
+    console.log(socket.data.user.name, 'disconnected');
+  });
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🗺️ External User Map (Alternative)</div>
+  <div class="r-code"><span class="r-comment">// Connected users track করো</span>
+const connectedUsers = new Map();
+
+io.on('connection', (socket) => {
+  connectedUsers.set(socket.id, socket.data.user);
+
+  socket.on('disconnect', () => {
+    connectedUsers.delete(socket.id);
+  });
+});
+
+<span class="r-comment">// Online users list</span>
+function getOnlineUsers() {
+  return Array.from(connectedUsers.values());
+}</div>
+</div>`
+        },
+        {
+          id: 13, phase: 3,
+          name: "Volatile ও Binary Events",
+          points: ["socket.volatile.emit() — delivery guarantee নেই", "Binary data পাঠানো (Buffer)", "ArrayBuffer support", "কখন volatile ব্যবহার করবে"],
+          cmd: "socket.volatile.emit('live-pos', { x, y })\nsocket.emit('file', Buffer.from(data))\nsocket.emit('image', new Uint8Array(bytes))",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">💨 Volatile Events — Lossy Emit</div>
+  <p class="r-p"><code>volatile</code> মানে এই message deliver না হলেও চলবে — next message আসবে। Live cursor position বা real-time sensor data এর জন্য perfect।</p>
+  <div class="r-code"><span class="r-comment">// Normal emit — connection না থাকলে buffer এ থাকে</span>
+socket.emit('position', { x: 100, y: 200 });
+
+<span class="r-comment">// Volatile emit — miss করলে চলবে</span>
+socket.volatile.emit('cursor', { x: mouseX, y: mouseY });
+
+<span class="r-comment">// Server থেকেও volatile</span>
+io.volatile.emit('sensor-data', readings);
+
+<span class="r-comment">// Real use case: cursor tracking</span>
+document.addEventListener('mousemove', (e) => {
+  socket.volatile.emit('cursor-move', {
+    x: e.clientX,
+    y: e.clientY
+  });
+});
+
+<span class="r-comment">// ✅ সঠিক: room এ volatile পাঠাও</span>
+socket.to(docId).volatile.emit('cursor-update', position);</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🗃️ Binary Data পাঠানো</div>
+  <div class="r-code"><span class="r-comment">// Server: Buffer পাঠাও</span>
+const fs = require('fs');
+const imageBuffer = fs.readFileSync('image.png');
+socket.emit('image', imageBuffer);  <span class="r-comment">// Buffer automatically binary</span>
+
+<span class="r-comment">// Client: Blob/ArrayBuffer receive করো</span>
+socket.on('image', (buffer) => {
+  const blob = new Blob([buffer]);
+  const url = URL.createObjectURL(blob);
+  document.getElementById('img').src = url;
+});
+
+<span class="r-comment">// Client → Server: File upload</span>
+const reader = new FileReader();
+reader.onload = (e) => {
+  socket.emit('upload', {
+    name: file.name,
+    data: e.target.result  <span class="r-comment">// ArrayBuffer</span>
+  });
+};
+reader.readAsArrayBuffer(file);</div>
+  <div class="r-tip">✅ Best Practice: Cursor, mouse position, live sensor readings — volatile দিয়ে পাঠাও। Chat message, important events — normal emit ব্যবহার করো।</div>
+</div>`
+        },
+
+        // ── PHASE 5 ─────────────────────────────────────────────────
+        {
+          id: 14, phase: 4,
+          name: "JWT Authentication",
+          points: ["JWT token based auth", "Token refresh handling", "Unauthorized disconnect", "Per-namespace auth"],
+          cmd: "// Client\nconst socket = io({ auth: { token: jwt } })\n// Server middleware\nsocket.data.user = jwt.verify(token, SECRET)",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔐 JWT দিয়ে Authentication</div>
+  <div class="r-code"><span class="r-comment">// Server: JWT verify middleware</span>
+const jwt = require('jsonwebtoken');
+
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token
+    || socket.handshake.headers['authorization']?.split(' ')[1];
+
+  if (!token) return next(new Error('No token'));
+
+  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    if (err) return next(new Error('Invalid token'));
+    socket.data.user = decoded;
+    next();
+  });
+});
+
+<span class="r-comment">// Client: token পাঠাও</span>
+const socket = io('http://localhost:3000', {
+  auth: { token: localStorage.getItem('jwt') }
+});
+
+socket.on('connect_error', (err) => {
+  if (err.message === 'No token' || err.message === 'Invalid token') {
+    <span class="r-comment">// Redirect to login</span>
+    window.location.href = '/login';
+  }
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🔄 Token Refresh</div>
+  <div class="r-code"><span class="r-comment">// Token expire হলে নতুন token দিয়ে reconnect</span>
+socket.on('connect_error', async (err) => {
+  if (err.message === 'Token expired') {
+    const newToken = await refreshToken();
+    socket.auth.token = newToken;
+    socket.connect();  <span class="r-comment">// reconnect with new token</span>
+  }
+});
+
+<span class="r-comment">// Server: token expire হলে disconnect করো</span>
+io.on('connection', (socket) => {
+  const expiresIn = socket.data.user.exp * 1000 - Date.now();
+  setTimeout(() => {
+    socket.emit('token-expired');
+    socket.disconnect();
+  }, expiresIn);
+});</div>
+  <div class="r-tip">✅ Best Practice: Token কে socket.handshake.auth.token এ পাঠাও — headers এ না। সব transport এ কাজ করে।</div>
+</div>`
+        },
+        {
+          id: 15, phase: 4,
+          name: "Rate Limiting ও Flood Protection",
+          points: ["Event rate limiting", "Message size limit", "Spam detection", "socket.disconnect() করা"],
+          cmd: "// Limit: 10 messages per second\nconst limiter = new Map()\nio.on('connection', socket => {\n  // track message count\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🚦 Rate Limiting</div>
+  <div class="r-code"><span class="r-comment">// Simple rate limiter</span>
+const rateLimits = new Map();
+
+io.on('connection', (socket) => {
+  socket.on('message', (data, callback) => {
+    const key = socket.id;
+    const now = Date.now();
+    const limit = rateLimits.get(key) || { count: 0, resetAt: now + 1000 };
+
+    if (now > limit.resetAt) {
+      limit.count = 0;
+      limit.resetAt = now + 1000;
+    }
+
+    limit.count++;
+    rateLimits.set(key, limit);
+
+    if (limit.count > 10) {  <span class="r-comment">// max 10/second</span>
+      if (callback) callback({ error: 'Rate limit exceeded' });
+      return;
+    }
+
+    <span class="r-comment">// Process message normally</span>
+    processMessage(data, callback);
+  });
+
+  socket.on('disconnect', () => {
+    rateLimits.delete(socket.id);  <span class="r-comment">// cleanup</span>
+  });
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">📏 Message Size ও Validation</div>
+  <div class="r-code"><span class="r-comment">// Server config: max message size</span>
+const io = new Server(server, {
+  maxHttpBufferSize: 1e6  <span class="r-comment">// 1 MB (default)</span>
+});
+
+<span class="r-comment">// Event এ validation</span>
+socket.on('message', (data) => {
+  <span class="r-comment">// Type check</span>
+  if (typeof data !== 'object') return;
+  if (typeof data.text !== 'string') return;
+
+  <span class="r-comment">// Length check</span>
+  if (data.text.length > 1000) {
+    socket.emit('error', 'Message too long');
+    return;
+  }
+
+  <span class="r-comment">// Sanitize (remove HTML tags)</span>
+  data.text = data.text.replace(/[<>]/g, '');
+
+  <span class="r-comment">// Process</span>
+  io.to(data.room).emit('message', data);
+});</div>
+  <div class="r-warn">⚠️ Client থেকে আসা সব data অবিশ্বাস করো। Type check, length check, sanitization সবসময় server side এ করো।</div>
+</div>`
+        },
+        {
+          id: 16, phase: 4,
+          name: "Error Handling",
+          points: ["Server error events", "Client error handling", "Reconnection logic", "Global error handler"],
+          cmd: "socket.on('error', handler)\nio.engine.on('connection_error', handler)\nsocket.on('connect_error', handler)",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔴 Server Side Error Handling</div>
+  <div class="r-code"><span class="r-comment">// Connection level error</span>
+io.engine.on('connection_error', (err) => {
+  console.error('Connection error:', err.req, err.code, err.message);
+});
+
+io.on('connection', (socket) => {
+  <span class="r-comment">// Socket error</span>
+  socket.on('error', (err) => {
+    console.error('Socket error:', socket.id, err);
+  });
+
+  <span class="r-comment">// Event handler এ try-catch</span>
+  socket.on('risky-event', (data, callback) => {
+    try {
+      const result = doSomethingRisky(data);
+      if (callback) callback({ ok: true, result });
+    } catch (err) {
+      console.error(err);
+      if (callback) callback({ error: 'Internal error' });
+      <span class="r-comment">// Client কে disconnect করো যদি দরকার হয়</span>
+      socket.disconnect();
+    }
+  });
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🔄 Client Side Reconnection</div>
+  <div class="r-code">const socket = io({
+  reconnection: true,
+  reconnectionAttempts: Infinity,  <span class="r-comment">// চেষ্টা করতেই থাকো</span>
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 10000,
+});
+
+socket.on('connect', () => {
+  console.log('Connected!');
+  updateUI('online');
+});
+
+socket.on('disconnect', (reason) => {
+  console.log('Disconnected:', reason);
+  updateUI('offline');
+});
+
+socket.on('reconnect', (attempt) => {
+  console.log('Reconnected after', attempt, 'attempts');
+});
+
+socket.on('reconnect_failed', () => {
+  console.log('Could not reconnect');
+  showError('Connection lost. Please refresh.');
+});</div>
+</div>`
+        },
+
+        // ── PHASE 6 ─────────────────────────────────────────────────
+        {
+          id: 17, phase: 5,
+          name: "Redis Adapter — Multi-server Scaling",
+          points: ["Adapter কী", "@socket.io/redis-adapter install", "Redis Pub/Sub দিয়ে sync", "Multiple server instance"],
+          cmd: "npm install @socket.io/redis-adapter ioredis\nconst { createAdapter } = require('@socket.io/redis-adapter')\nio.adapter(createAdapter(pubClient, subClient))",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">📈 কেন Adapter দরকার?</div>
+  <p class="r-p">একটা server এ Socket.IO fine। কিন্তু ২টা server instance থাকলে — Server 1 এর client কে Server 2 থেকে reach করা যায় না। Redis Adapter এই সমস্যা solve করে।</p>
+  <div class="r-code">Server 1 (Alice connected)
+Server 2 (Bob connected)
+
+<span class="r-comment">❌ Without adapter:</span>
+Server 1: io.emit('hello') → শুধু Alice পাবে
+
+<span class="r-comment">✅ With Redis adapter:</span>
+Server 1: io.emit('hello') → Alice ও Bob দুজনেই পাবে
+<span class="r-comment">           (Redis Pub/Sub দিয়ে Server 2 কে notify করে)</span></div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🛠️ Setup</div>
+  <div class="r-code"><span class="r-comment">// Install</span>
+npm install @socket.io/redis-adapter ioredis
+
+<span class="r-comment">// server.js</span>
+const { createAdapter } = require('@socket.io/redis-adapter');
+const { createClient } = require('redis');
+
+const pubClient = createClient({ url: 'redis://localhost:6379' });
+const subClient = pubClient.duplicate();
+
+Promise.all([pubClient.connect(), subClient.connect()])
+  .then(() => {
+    io.adapter(createAdapter(pubClient, subClient));
+    server.listen(3000, () => console.log('Ready!'));
+  });
+
+<span class="r-comment">// এখন io.emit(), io.to(room).emit() — সব server এ কাজ করবে!</span></div>
+  <div class="r-tip">✅ Best Practice: Production এ minimum ২টা server instance চালাও। Load balancer এ sticky session enable করো অথবা <code>transports: ['websocket']</code> force করো।</div>
+</div>`
+        },
+        {
+          id: 18, phase: 5,
+          name: "Sticky Sessions ও Load Balancing",
+          points: ["Sticky session কী", "Nginx config", "transports: websocket forced", "HAProxy setup"],
+          cmd: "# nginx.conf\nupstream socketio {\n  ip_hash;  # sticky session\n  server app1:3000;\n  server app2:3000;\n}",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">⚖️ Load Balancing ও Sticky Sessions</div>
+  <p class="r-p">Socket.IO polling transport এ প্রতিটা HTTP request একই server এ যেতে হয় — এটাই sticky session। WebSocket এ long-lived connection তাই এই সমস্যা নেই।</p>
+  <div class="r-code"><span class="r-comment"># Nginx config (sticky session with ip_hash)</span>
+upstream socketio_servers {
+  ip_hash;  # same IP → same server
+  server app1:3000;
+  server app2:3000;
+  server app3:3000;
+}
+
+server {
+  listen 80;
+  location /socket.io/ {
+    proxy_pass http://socketio_servers;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_cache_bypass $http_upgrade;
+  }
+}</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">💡 সহজ সমাধান: WebSocket Only</div>
+  <div class="r-code"><span class="r-comment">// Client: WebSocket only (sticky session দরকার নেই)</span>
+const socket = io({
+  transports: ['websocket']  <span class="r-comment">// polling skip করো</span>
+});
+
+<span class="r-comment">// Server: upgrade forced</span>
+const io = new Server(server, {
+  transports: ['websocket']
+});
+
+<span class="r-comment">// WebSocket = long-lived connection = সবসময় একই server</span>
+<span class="r-comment">// তাই sticky session এর দরকার নেই!</span></div>
+  <div class="r-tip">✅ Best Practice: <code>transports: ['websocket']</code> force করো + Redis adapter ব্যবহার করো। এটাই সবচেয়ে clean scaling solution।</div>
+</div>`
+        },
+        {
+          id: 19, phase: 5,
+          name: "Monitoring ও Logging",
+          points: ["DEBUG environment variable", "Socket.IO Admin UI", "Custom logging", "Performance metrics"],
+          cmd: "DEBUG=socket.io* node server.js\n# Admin UI:\nnpm install @socket.io/admin-ui",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔍 Debug Logging</div>
+  <div class="r-code"><span class="r-comment"># সব Socket.IO logs দেখো</span>
+DEBUG=socket.io* node server.js
+
+<span class="r-comment"># নির্দিষ্ট logs</span>
+DEBUG=socket.io:server node server.js
+DEBUG=socket.io:socket node server.js
+
+<span class="r-comment">// Custom event logging middleware</span>
+io.use((socket, next) => {
+  const emit = socket.emit.bind(socket);
+  socket.emit = (event, ...args) => {
+    console.log('EMIT', socket.id, event, args[0]);
+    return emit(event, ...args);
+  };
+  next();
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">📊 Admin UI</div>
+  <div class="r-code"><span class="r-comment">// Install</span>
+npm install @socket.io/admin-ui
+
+<span class="r-comment">// Server setup</span>
+const { instrument } = require('@socket.io/admin-ui');
+
+instrument(io, {
+  auth: {
+    type: 'basic',
+    username: 'admin',
+    password: '$2b$10$heqvAkYMez.Va6Et2uXInOnkCpVg5YHCiqxrXPzJQ0dMiQDVyKHsi'
+    <span class="r-comment">// bcrypt hash of 'changeit'</span>
+  },
+  readonly: false
+});
+
+<span class="r-comment">// এখন https://admin.socket.io এ browse করো</span>
+<span class="r-comment">// Server: your-server-address:3000 দাও</span></div>
+  <div class="r-tip">✅ Admin UI দিয়ে দেখা যায়: connected sockets, rooms, emit করা যায়, socket disconnect করা যায়। Production debugging এর জন্য invaluable।</div>
+</div>`
+        },
+
+        // ── PHASE 7 ─────────────────────────────────────────────────
+        {
+          id: 20, phase: 6,
+          name: "Project: Live Chat App",
+          points: ["Room based chat", "User join/leave notification", "Message history", "Online users list"],
+          cmd: "// Full chat: rooms, history, online users\nio.on('connection', socket => {\n  socket.join(roomId)\n  io.to(roomId).emit('joined', user)\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">💬 Live Chat — Complete Implementation</div>
+  <div class="r-code"><span class="r-comment">// server.js — Chat backend</span>
+const messages = {};  <span class="r-comment">// { roomId: [messages] }</span>
+const users = {};     <span class="r-comment">// { socketId: {name, room} }</span>
+
+io.on('connection', (socket) => {
+
+  socket.on('join-room', ({ name, room }) => {
+    socket.join(room);
+    users[socket.id] = { name, room };
+
+    <span class="r-comment">// Message history পাঠাও</span>
+    socket.emit('history', messages[room] || []);
+
+    <span class="r-comment">// Others কে notify করো</span>
+    socket.to(room).emit('user-joined', { name, id: socket.id });
+
+    <span class="r-comment">// Online users list পাঠাও</span>
+    const roomUsers = Object.values(users).filter(u => u.room === room);
+    io.to(room).emit('users-update', roomUsers);
+  });
+
+  socket.on('send-message', ({ room, text }) => {
+    const user = users[socket.id];
+    const msg = { text, name: user.name, time: Date.now() };
+
+    <span class="r-comment">// History store করো</span>
+    if (!messages[room]) messages[room] = [];
+    messages[room].push(msg);
+    if (messages[room].length > 100) messages[room].shift();
+
+    io.to(room).emit('new-message', msg);
+  });
+
+  socket.on('disconnect', () => {
+    const user = users[socket.id];
+    if (user) {
+      socket.to(user.room).emit('user-left', { name: user.name });
+      delete users[socket.id];
+    }
+  });
+});</div>
+</div>`
+        },
+        {
+          id: 21, phase: 6,
+          name: "Project: Real-time Notification",
+          points: ["User specific notification", "Broadcast notification", "Unread count", "Mark as read"],
+          cmd: "// Send to specific user\nio.to(userSocketId).emit('notification', data)\n// Or use userId→socketId map",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔔 Real-time Notification System</div>
+  <div class="r-code"><span class="r-comment">// User → Socket mapping রাখো</span>
+const userSockets = new Map();  <span class="r-comment">// userId → socketId</span>
+
+io.on('connection', (socket) => {
+  const userId = socket.data.user.id;  <span class="r-comment">// from JWT middleware</span>
+  userSockets.set(userId, socket.id);
+
+  socket.on('disconnect', () => {
+    userSockets.delete(userId);
+  });
+});
+
+<span class="r-comment">// API route থেকে notification পাঠাও</span>
+app.post('/api/notify', async (req, res) => {
+  const { toUserId, message, type } = req.body;
+
+  const socketId = userSockets.get(toUserId);
+  if (socketId) {
+    <span class="r-comment">// User online — real-time deliver</span>
+    io.to(socketId).emit('notification', { message, type, time: Date.now() });
+  } else {
+    <span class="r-comment">// User offline — DB তে save করো</span>
+    await db.notifications.create({ userId: toUserId, message, type });
+  }
+  res.json({ ok: true });
+});
+
+<span class="r-comment">// Connect এ pending notifications পাঠাও</span>
+io.on('connection', async (socket) => {
+  const pending = await db.notifications.findUnread(socket.data.user.id);
+  if (pending.length > 0) {
+    socket.emit('pending-notifications', pending);
+    await db.notifications.markRead(socket.data.user.id);
+  }
+});</div>
+  <div class="r-tip">✅ Best Practice: User offline থাকলে DB তে store করো। Online হলে pending notifications পাঠাও। এটাই robust notification system।</div>
+</div>`
+        },
+        {
+          id: 22, phase: 6,
+          name: "Project: Live Collaboration",
+          points: ["Shared document editing", "Cursor position sync", "Conflict resolution", "Operational Transform সহজ intro"],
+          cmd: "socket.on('text-change', ({ delta, version }) => {\n  applyDelta(document, delta)\n  socket.broadcast.emit('text-change', delta)\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">✏️ Live Collaborative Editor</div>
+  <div class="r-code"><span class="r-comment">// Server: document state manage করো</span>
+const documents = {};
+
+io.on('connection', (socket) => {
+  socket.on('join-doc', async (docId) => {
+    socket.join(docId);
+    socket.data.docId = docId;
+
+    <span class="r-comment">// Current document পাঠাও</span>
+    if (!documents[docId]) {
+      documents[docId] = { content: '', version: 0 };
+    }
+    socket.emit('doc-init', documents[docId]);
+  });
+
+  socket.on('text-change', ({ docId, delta, version }) => {
+    const doc = documents[docId];
+
+    <span class="r-comment">// Version check — conflict detect</span>
+    if (version !== doc.version) {
+      socket.emit('conflict', { current: doc });
+      return;
+    }
+
+    <span class="r-comment">// Apply change</span>
+    doc.content = applyDelta(doc.content, delta);
+    doc.version++;
+
+    <span class="r-comment">// Broadcast to others in room</span>
+    socket.to(docId).emit('text-change', { delta, version: doc.version });
+  });
+
+  <span class="r-comment">// ✅ সঠিক syntax: to() আগে, volatile পরে</span>
+  socket.on('cursor-move', ({ docId, position, user }) => {
+    socket.to(docId).volatile.emit('cursor-update', {
+      socketId: socket.id,
+      position,
+      user
+    });
+  });
+});</div>
+</div>`
+        },
+
+        // ── PHASE 8 ─────────────────────────────────────────────────
+        {
+          id: 23, phase: 7,
+          name: "Performance Optimization",
+          points: ["Event batching", "Compression (perMessageDeflate)", "Connection pooling", "Memory leak prevention"],
+          cmd: "const io = new Server(server, {\n  perMessageDeflate: false,  // high volume এ\n  httpCompression: true\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">⚡ Performance Tips</div>
+  <div class="r-code"><span class="r-comment">// 1. Event Batching — অনেক ছোট event একসাথে পাঠাও</span>
+const pendingUpdates = [];
+let batchTimer = null;
+
+function queueUpdate(data) {
+  pendingUpdates.push(data);
+  if (!batchTimer) {
+    batchTimer = setTimeout(() => {
+      io.emit('batch-update', pendingUpdates.splice(0));
+      batchTimer = null;
+    }, 100);  <span class="r-comment">// 100ms batch window</span>
+  }
+}
+
+<span class="r-comment">// 2. Compression settings</span>
+const io = new Server(server, {
+  perMessageDeflate: {
+    threshold: 1024,  <span class="r-comment">// 1KB এর বেশি হলে compress</span>
+    zlibDeflateOptions: { level: 3 }
+  }
+});
+
+<span class="r-comment">// High frequency events এ compression off করো</span>
+const io = new Server(server, {
+  perMessageDeflate: false  <span class="r-comment">// CPU save করো</span>
+});
+
+<span class="r-comment">// 3. Room এ শুধু প্রয়োজনীয় data পাঠাও</span>
+<span class="r-comment">// ❌ বেশি data</span>
+io.to(room).emit('user', fullUserObject);
+<span class="r-comment">// ✅ কম data</span>
+io.to(room).emit('user', { id, name, avatar });</div>
+  <div class="r-tip">✅ Best Practice: High frequency events (cursor, game state) এ <code>volatile</code> ও <code>perMessageDeflate: false</code> দাও। Critical events (chat, notifications) এ normal emit।</div>
+</div>`
+        },
+        {
+          id: 24, phase: 7,
+          name: "Socket.IO React Integration",
+          points: ["Custom hook: useSocket", "useEffect তে connect/disconnect", "Context দিয়ে share করা", "React 18 StrictMode fix"],
+          cmd: "npm install socket.io-client\n// const socket = io('http://localhost:3000')\n// useEffect(() => { ... }, [])",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">⚛️ React এ Socket.IO</div>
+  <div class="r-code"><span class="r-comment">// socket.js — singleton socket instance</span>
+import { io } from 'socket.io-client';
+
+export const socket = io('http://localhost:3000', {
+  autoConnect: false  <span class="r-comment">// manually connect করবো</span>
+});
+
+<span class="r-comment">// useSocket.js — Custom hook</span>
+import { useEffect, useState } from 'react';
+import { socket } from './socket';
+
+export function useSocket() {
+  const [isConnected, setIsConnected] = useState(false);
+
+  useEffect(() => {
+    socket.connect();
+
+    socket.on('connect', () => setIsConnected(true));
+    socket.on('disconnect', () => setIsConnected(false));
+
+    return () => {
+      <span class="r-comment">// Cleanup — React 18 StrictMode fix</span>
+      socket.off('connect');
+      socket.off('disconnect');
+      socket.disconnect();
+    };
+  }, []);
+
+  return { socket, isConnected };
+}</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🎣 Component এ ব্যবহার</div>
+  <div class="r-code"><span class="r-comment">// ChatRoom.jsx</span>
+import { useEffect, useState } from 'react';
+import { useSocket } from './useSocket';
+
+function ChatRoom({ roomId }) {
+  const { socket, isConnected } = useSocket();
+  const [messages, setMessages] = useState([]);
+
+  useEffect(() => {
+    socket.emit('join-room', roomId);
+
+    socket.on('new-message', (msg) => {
+      setMessages(prev => [...prev, msg]);
+    });
+
+    return () => {
+      socket.off('new-message');
+      socket.emit('leave-room', roomId);
+    };
+  }, [roomId]);
+
+  const sendMessage = (text) => {
+    socket.emit('send-message', { room: roomId, text });
+  };
+
+  return (
+    &lt;div&gt;
+      {isConnected ? '🟢 Online' : '🔴 Offline'}
+      {messages.map((m, i) => &lt;p key={i}&gt;{m.text}&lt;/p&gt;)}
+    &lt;/div&gt;
+  );
+}</div>
+  <div class="r-warn">⚠️ React 18 StrictMode এ useEffect দুইবার run হয়। <code>autoConnect: false</code> দিয়ে socket তৈরি করো এবং <code>socket.connect()</code> ও <code>socket.disconnect()</code> manually handle করো।</div>
+</div>`
+        },
+        {
+          id: 25, phase: 7,
+          name: "Socket.IO TypeScript",
+          points: ["Server ও Client type করা", "Custom event types", "Socket data typing", "Type-safe emit/on"],
+          cmd: "npm install -D typescript @types/node\n// interface ServerToClient { message: (data: Msg) => void }",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔷 TypeScript দিয়ে Type-safe Socket.IO</div>
+  <div class="r-code"><span class="r-comment">// types.ts — Shared types</span>
+interface Message {
+  id: string;
+  text: string;
+  from: string;
+  time: number;
+}
+
+interface ServerToClientEvents {
+  'new-message': (msg: Message) => void;
+  'user-joined': (data: { name: string }) => void;
+  'users-update': (users: string[]) => void;
+}
+
+interface ClientToServerEvents {
+  'send-message': (data: { room: string; text: string }) => void;
+  'join-room': (data: { name: string; room: string }) => void;
+}
+
+interface SocketData {
+  user: { id: string; name: string; email: string };
+}
+
+<span class="r-comment">// server.ts — Typed server</span>
+import { Server } from 'socket.io';
+
+const io = new Server&lt;ClientToServerEvents, ServerToClientEvents, {}, SocketData&gt;(server);
+
+io.on('connection', (socket) => {
+  socket.data.user;  <span class="r-comment">// typed as { id, name, email }</span>
+
+  socket.on('send-message', (data) => {
+    <span class="r-comment">// data is typed: { room: string, text: string }</span>
+    io.to(data.room).emit('new-message', {
+      id: crypto.randomUUID(),
+      text: data.text,
+      from: socket.data.user.name,
+      time: Date.now()
+    });
+  });
+});</div>
+  <div class="r-tip">✅ Best Practice: types.ts ফাইল টা server ও client দুটোতেই share করো। এতে event name বা data structure মিস-match এ compile time এ error পাবে।</div>
+</div>`
+        },
+        {
+          id: 26, phase: 7,
+          name: "Testing Socket.IO",
+          points: ["Unit testing with Jest", "socket.io-client দিয়ে integration test", "Event testing pattern", "Async test"],
+          cmd: "npm install -D jest socket.io-client\n// const client = io('http://localhost:3000')\n// client.emit(); client.on();",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🧪 Socket.IO Test করো</div>
+  <div class="r-code"><span class="r-comment">// chat.test.js</span>
+const { createServer } = require('http');
+const { Server } = require('socket.io');
+const Client = require('socket.io-client');
+
+describe('Chat Server', () => {
+  let io, server, clientSocket;
+
+  beforeAll((done) => {
+    const httpServer = createServer();
+    io = new Server(httpServer);
+    httpServer.listen(() => {
+      const port = httpServer.address().port;
+      clientSocket = Client('http://localhost:' + port);
+      io.on('connection', (socket) => { <span class="r-comment">/* setup */</span> });
+      clientSocket.on('connect', done);
+    });
+  });
+
+  afterAll(() => {
+    io.close();
+    clientSocket.disconnect();
+  });
+
+  test('should echo messages', (done) => {
+    io.on('connection', (socket) => {
+      socket.on('ping', (data, cb) => cb({ pong: data }));
+    });
+
+    clientSocket.emit('ping', 'hello', (response) => {
+      expect(response.pong).toBe('hello');
+      done();
+    });
+  });
+
+  test('should broadcast to room', (done) => {
+    const client2 = Client('http://localhost:' + port);
+    client2.on('message', (data) => {
+      expect(data.text).toBe('hi');
+      client2.disconnect();
+      done();
+    });
+    clientSocket.emit('send-message', { room: 'test', text: 'hi' });
+  });
+});</div>
+</div>`
+        },
+
+        {
+          id: 27, phase: 7,
+          name: "Socket.IO ও Express.js Full Setup",
+          points: ["Express + Socket.IO production setup", "Session sharing", "REST API + WebSocket same port", "Environment config"],
+          cmd: "const app = express()\nconst server = http.createServer(app)\nconst io = new Server(server)\nserver.listen(PORT)",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🏭 Production Ready Full Setup</div>
+  <div class="r-code"><span class="r-comment">// server.js — Complete production setup</span>
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+const helmet = require('helmet');
+
+const app = express();
+const server = http.createServer(app);
+
+<span class="r-comment">// Express middleware</span>
+app.use(helmet());
+app.use(cors({ origin: process.env.FRONTEND_URL }));
+app.use(express.json());
+
+<span class="r-comment">// Socket.IO setup</span>
+const io = new Server(server, {
+  cors: {
+    origin: process.env.FRONTEND_URL,
+    credentials: true
+  },
+  transports: ['websocket', 'polling'],
+  pingTimeout: 60000,
+  pingInterval: 25000,
+});
+
+<span class="r-comment">// Attach io to app (API routes এ access করতে)</span>
+app.set('socketio', io);
+
+<span class="r-comment">// Routes</span>
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/messages', require('./routes/messages'));
+
+<span class="r-comment">// Socket handlers</span>
+require('./socket/handlers')(io);
+
+<span class="r-comment">// Start</span>
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log('Server running on port', PORT);
+});
+
+<span class="r-comment">// Route এ io access করা</span>
+app.post('/api/notify', (req, res) => {
+  const io = req.app.get('socketio');
+  io.emit('notification', req.body);
+  res.json({ ok: true });
+});</div>
+  <div class="r-tip">✅ Best Practice: Socket handlers আলাদা file এ রাখো। <code>app.set('socketio', io)</code> দিয়ে Express routes থেকে io access করো। Environment variables দিয়ে config manage করো।</div>
+</div>`
+        },
+        {
+          id: 28, phase: 7,
+          name: "Disconnect ও Cleanup Patterns",
+          points: ["Graceful disconnect", "Server shutdown handling", "User offline handling", "Reconnect state restore"],
+          cmd: "socket.on('disconnect', (reason) => { cleanup() })\nprocess.on('SIGTERM', () => { io.close(() => server.close()) })",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🧹 Cleanup Patterns</div>
+  <div class="r-code"><span class="r-comment">// Disconnect reasons</span>
+socket.on('disconnect', (reason) => {
+  switch(reason) {
+    case 'transport close':
+      <span class="r-comment">// Client browser বন্ধ করেছে</span>
+      break;
+    case 'ping timeout':
+      <span class="r-comment">// Network issue</span>
+      break;
+    case 'server namespace disconnect':
+      <span class="r-comment">// Server forcefully disconnect করেছে</span>
+      break;
+    case 'client namespace disconnect':
+      <span class="r-comment">// Client socket.disconnect() call করেছে</span>
+      break;
+  }
+  handleUserOffline(socket.data.user);
+});
+
+<span class="r-comment">// Graceful server shutdown</span>
+process.on('SIGTERM', () => {
+  console.log('Shutting down...');
+
+  <span class="r-comment">// সব clients কে notify করো</span>
+  io.emit('server-shutdown', { message: 'Server restarting', delay: 5000 });
+
+  <span class="r-comment">// ৫ সেকেন্ড পর close করো</span>
+  setTimeout(() => {
+    io.close(() => {
+      server.close(() => {
+        process.exit(0);
+      });
+    });
+  }, 5000);
+});</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🔄 Reconnect এ State Restore</div>
+  <div class="r-code"><span class="r-comment">// Client: reconnect এ state restore করো</span>
+socket.on('connect', () => {
+  <span class="r-comment">// Was I in a room before disconnect?</span>
+  const savedRoom = localStorage.getItem('lastRoom');
+  if (savedRoom && socket.recovered === false) {
+    socket.emit('rejoin', { room: savedRoom });
+  }
+});
+
+<span class="r-comment">// socket.recovered = true মানে state automatic restored</span>
+<span class="r-comment">// (connection state recovery feature - Socket.IO v4.6+)</span></div>
+</div>`
+        },
+
+        {
+          id: 29, phase: 7,
+          name: "Connection State Recovery (v4.6+)",
+          points: ["Connection State Recovery কী", "Missed events replay", "Client side handling", "Limitations"],
+          cmd: "const io = new Server(server, {\n  connectionStateRecovery: {\n    maxDisconnectionDuration: 2 * 60 * 1000\n  }\n})",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🔁 Connection State Recovery — Auto Restore!</div>
+  <p class="r-p">Socket.IO v4.6+ এর নতুন feature। Client disconnect হলে reconnect এ missed events automatically replay করে — যেন কখনো disconnect হয়নি!</p>
+  <div class="r-code"><span class="r-comment">// Server: enable করো</span>
+const io = new Server(server, {
+  connectionStateRecovery: {
+    maxDisconnectionDuration: 2 * 60 * 1000,  <span class="r-comment">// 2 minutes</span>
+    skipMiddlewares: true
+  }
+});
+
+io.on('connection', (socket) => {
+  if (socket.recovered) {
+    <span class="r-comment">// Client auto-recovered! Missed events already delivered.</span>
+    console.log('Client recovered:', socket.id);
+  } else {
+    <span class="r-comment">// Fresh connection — initial state পাঠাও</span>
+    sendInitialState(socket);
+  }
+
+  socket.on('message', (data, offset) => {
+    <span class="r-comment">// offset = last received event ID</span>
+    io.emit('message', data);
+  });
+});
+
+<span class="r-comment">// Client: recovered state চেক করো</span>
+socket.on('connect', () => {
+  if (socket.recovered) {
+    console.log('State recovered! No missed messages.');
+  } else {
+    console.log('Fresh connection — load history');
+  }
+});</div>
+  <div class="r-note">💡 Connection State Recovery সব use case এ কাজ করে না। Server restart হলে state হারায়। Persistence চাইলে database + manual recovery implement করো।</div>
+</div>`
+        },
+        {
+          id: 30, phase: 7,
+          name: "Common Mistakes ও Best Practices",
+          points: ["Memory leaks avoid করা", "Security checklist", "Performance checklist", "পরবর্তী ধাপ"],
+          cmd: "# Production checklist:\n# ✅ Auth middleware\n# ✅ Input validation\n# ✅ Rate limiting\n# ✅ Redis adapter",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">❌ Common Mistakes</div>
+  <div class="r-code"><span class="r-comment">❌ Memory Leak — listener cleanup না করা</span>
+io.on('connection', (socket) => {
+  socket.on('join', () => {
+    io.on('some-global-event', handler);  <span class="r-comment">// ← প্রতি connection এ add হয়!</span>
+  });
+});
+
+<span class="r-comment">✅ Fix — socket level এ listen করো</span>
+io.on('connection', (socket) => {
+  socket.on('some-event', handler);  <span class="r-comment">// auto cleanup on disconnect</span>
+});
+
+<span class="r-comment">❌ Client থেকে আসা data blindly trust করা</span>
+socket.on('join-room', (roomId) => {
+  socket.join(roomId);  <span class="r-comment">// যেকোনো room join করতে পারবে!</span>
+});
+
+<span class="r-comment">✅ Fix — validate করো</span>
+socket.on('join-room', async (roomId) => {
+  const allowed = await canUserJoin(socket.data.user.id, roomId);
+  if (!allowed) return socket.emit('error', 'Not allowed');
+  socket.join(roomId);
+});
+
+<span class="r-comment">❌ একই event এ multiple listeners</span>
+socket.on('message', handler1);
+socket.on('message', handler2);  <span class="r-comment">// দুটোই call হবে!</span></div>
+</div>
+<div class="r-section">
+  <div class="r-h2">✅ Production Checklist</div>
+  <div class="r-code">Security:
+  ✅ JWT middleware সব namespaces এ
+  ✅ CORS origin whitelist
+  ✅ Input validation ও sanitization
+  ✅ Rate limiting per socket
+  ✅ maxHttpBufferSize set করা
+  ✅ dangerous event names block
+
+Performance:
+  ✅ Redis adapter (multiple servers)
+  ✅ WebSocket transport preferred
+  ✅ volatile.emit() for high-freq events
+  ✅ Batch updates যেখানে possible
+  ✅ Event payload minimal রাখো
+
+Reliability:
+  ✅ Disconnect cleanup
+  ✅ Graceful shutdown
+  ✅ Reconnection handling client side
+  ✅ Error events handle করা
+  ✅ Logging ও monitoring</div>
+</div>
+<div class="r-section">
+  <div class="r-h2">🎉 পরবর্তী ধাপ</div>
+  <ul class="r-ul">
+    <li><b>WebRTC + Socket.IO</b> — Video call signaling (peer-to-peer)</li>
+    <li><b>Socket.IO + Redis Streams</b> — Persistent event log</li>
+    <li><b>Microservices</b> — Socket.IO gateway pattern</li>
+    <li><b>tRPC + WebSocket</b> — Type-safe alternative</li>
+  </ul>
+  <div class="r-tip">🎓 অভিনন্দন! তুমি Socket.IO এর Foundation থেকে Advanced সব topic শেষ করেছো! এখন একটা real-time project বানাও — Chat app, Live dashboard, অথবা Multiplayer game। সেটাই সেরা শিক্ষা।</div>
+</div>`
+        },
+
+        // ── TOPIC 31 — ENHANCED WITH GROUP CHAT + REDIS ─────────────
+        {
+          id: 31, phase: 7,
+          name: "Real Project: Chat + Group Chat + Redis (TypeScript)",
+          points: [
+            "JWT middleware দিয়ে auth",
+            "clients Map দিয়ে user track",
+            "1-to-1 MESSAGE ও FETCH_CHATS",
+            "GROUP_CREATE, GROUP_MESSAGE, GROUP_FETCH_CHATS",
+            "UNREAD_MESSAGES ও MESSAGE_LIST",
+            "userStatus broadcast",
+            "Redis Adapter দিয়ে multi-server scaling",
+            "Prisma ORM দিয়ে DB"
+          ],
+          cmd: "// Real production-grade setup\n// JWT + Prisma + Redis Adapter\n// 1-to-1 chat + Group chat\n// clients Map<userId, ClientInfo>",
+          tutorial: `<div class="r-section">
+  <div class="r-h2">🏭 Real Project — Production Socket.IO + Group Chat + Redis</div>
+  <p class="r-p">এটা একটা real delivery/chat app এর সম্পূর্ণ Socket.IO implementation। JWT authentication, Prisma ORM, Redis Adapter দিয়ে multi-server scaling, এবং 1-to-1 ও Group chat — সব একসাথে।</p>
+  <div class="r-info">ℹ️ এই implementation এ আছে: <b>1-to-1 chat</b>, <b>group chat</b> (create group, send message, fetch history), <b>online status</b>, এবং <b>Redis Adapter</b> দিয়ে horizontal scaling।</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">📦 Step 0 — Install করো</div>
+  <div class="r-code"><span class="r-comment"># Core dependencies</span>
+npm install socket.io express jsonwebtoken @prisma/client
+npm install @socket.io/redis-adapter redis
+
+<span class="r-comment"># Dev dependencies</span>
+npm install -D typescript @types/node @types/express @types/jsonwebtoken
+
+<span class="r-comment"># Prisma setup</span>
+npx prisma init</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">🗄️ Step 1 — Prisma Schema</div>
+  <div class="r-code"><span class="r-comment">// prisma/schema.prisma</span>
+model User {
+  id        String   @id @default(uuid())
+  fullName  String
+  email     String   @unique
+  role      String   @default("user")
+  createdAt DateTime @default(now())
+
+  sentMessages     Message[]       @relation("SentMessages")
+  receivedMessages Message[]       @relation("ReceivedMessages")
+  rooms            Room[]          @relation("RoomSender")
+  receivedRooms    Room[]          @relation("RoomReceiver")
+  groupMembers     GroupMember[]
+  groupMessages    GroupMessage[]
+}
+
+<span class="r-comment">// 1-to-1 chat room</span>
+model Room {
+  id         String    @id @default(uuid())
+  senderId   String
+  receiverId String
+  sender     User      @relation("RoomSender",   fields: [senderId],   references: [id])
+  receiver   User      @relation("RoomReceiver", fields: [receiverId], references: [id])
+  message    Message[]
+  createdAt  DateTime  @default(now())
+}
+
+<span class="r-comment">// 1-to-1 message</span>
+model Message {
+  id         String   @id @default(uuid())
+  message    String
+  senderId   String
+  receiverId String
+  roomId     String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  sender     User     @relation("SentMessages",     fields: [senderId],   references: [id])
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  room       Room     @relation(fields: [roomId], references: [id])
+}
+
+<span class="r-comment">// Group</span>
+model Group {
+  id        String         @id @default(uuid())
+  name      String
+  createdBy String
+  createdAt DateTime       @default(now())
+  members   GroupMember[]
+  messages  GroupMessage[]
+}
+
+<span class="r-comment">// Group members</span>
+model GroupMember {
+  id       String  @id @default(uuid())
+  groupId  String
+  userId   String
+  isAdmin  Boolean @default(false)
+  group    Group   @relation(fields: [groupId], references: [id])
+  user     User    @relation(fields: [userId],  references: [id])
+}
+
+<span class="r-comment">// Group message</span>
+model GroupMessage {
+  id        String   @id @default(uuid())
+  message   String
+  groupId   String
+  senderId  String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  group     Group    @relation(fields: [groupId],  references: [id])
+  sender    User     @relation(fields: [senderId], references: [id])
+}</div>
+</div>
+
+
+<div class="r-section">
+  <div class="r-h2">📁 Step 2 — Types ও Interfaces</div>
+  <div class="r-code"><span class="r-comment">// socket.ts</span>
+import { Server, Socket } from 'socket.io';
+import { createClient } from 'redis';
+import { createAdapter } from '@socket.io/redis-adapter';
+import prisma from '../shared/prisma';
+import { jwtHelpers } from '../helpers/jwtHelpers';
+import config from '../config';
+
+interface ClientInfo {
+  socketId: string;
+  role: string;
+}
+
+interface CustomSocket extends Socket {
+  user?: {
+    id: string;
+    email: string;
+    role: string;
+  };
+}
+
+<span class="r-comment">// In-memory map: userId → ClientInfo</span>
+const clients = new Map&lt;string, ClientInfo&gt;();</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">🔴 Step 3 — Redis Adapter Setup</div>
+  <div class="r-code">export const initializeSocketIO = async (server: any) => {
+  const io = new Server(server, {
+    cors: {
+      origin: process.env.FRONTEND_URL || '*',
+      methods: ['GET', 'POST'],
+    },
+  });
+
+  <span class="r-comment">// ─── REDIS ADAPTER ────────────────────────────</span>
+  <span class="r-comment">// Multiple server instance এ সব clients reach করতে</span>
+  const pubClient = createClient({ url: process.env.REDIS_URL || 'redis://localhost:6379' });
+  const subClient = pubClient.duplicate();
+
+  pubClient.on('error', (err) => console.error('Redis pub error:', err));
+  subClient.on('error', (err) => console.error('Redis sub error:', err));
+
+  await Promise.all([pubClient.connect(), subClient.connect()]);
+
+  io.adapter(createAdapter(pubClient, subClient));
+  console.log('✅ Redis adapter connected');</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">🔐 Step 4 — JWT Auth Middleware</div>
+  <div class="r-code">  <span class="r-comment">// ─── AUTH MIDDLEWARE ───────────────────────────</span>
+  io.use(async (socket: CustomSocket, next) => {
+    try {
+      const token = socket.handshake.auth.token;
+      if (!token) return next(new Error('Authentication error'));
+
+      const user = jwtHelpers.verifyToken(token, config.jwt.jwt_secret!);
+      if (!user) return next(new Error('Authentication error'));
+
+      socket.user = user as any;
+      next();
+    } catch (err) {
+      next(new Error('Authentication error'));
+    }
+  });</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">🔌 Step 5 — Connection ও Online Status</div>
+  <div class="r-code">  io.on('connection', (socket: CustomSocket) => {
+    const user = socket.user;
+    if (!user) return socket.disconnect();
+
+    console.log('User connected:', user.id);
+
+    <span class="r-comment">// Duplicate connection handle</span>
+    const existingClient = clients.get(user.id);
+    if (existingClient) {
+      const oldSocket = io.sockets.sockets.get(existingClient.socketId);
+      oldSocket?.disconnect();
+    }
+
+    clients.set(user.id, { socketId: socket.id, role: user.role });
+
+    <span class="r-comment">// Online status broadcast করো</span>
+    io.emit('userStatus', { userId: user.id, isOnline: true });
+
+    <span class="r-comment">// User এর সব groups এ join করাও (server restart এর পর)</span>
+    prisma.groupMember.findMany({ where: { userId: user.id } })
+      .then(memberships => {
+        memberships.forEach(m => socket.join('group:' + m.groupId));
+      });</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">💬 Step 6 — 1-to-1 MESSAGE Event</div>
+  <div class="r-code">    <span class="r-comment">// ─── 1-TO-1 MESSAGE ──────────────────────────</span>
+    socket.on('MESSAGE', async (data: { receiverId: string; message: string }) => {
+      try {
+        const { receiverId, message } = data;
+
+        let room = await prisma.room.findFirst({
+          where: {
+            OR: [
+              { senderId: user.id, receiverId },
+              { senderId: receiverId, receiverId: user.id },
+            ],
+          },
+        });
+
+        if (!room) {
+          room = await prisma.room.create({
+            data: { senderId: user.id, receiverId },
+          });
+        }
+
+        const chat = await prisma.message.create({
+          data: { message, senderId: user.id, receiverId, roomId: room.id },
+          include: { sender: { select: { id: true, fullName: true } } },
+        });
+
+        <span class="r-comment">// Receiver online হলে real-time দাও</span>
+        const receiver = clients.get(receiverId);
+        if (receiver) {
+          io.to(receiver.socketId).emit('MESSAGE', chat);
+        }
+
+        <span class="r-comment">// Sender কে confirm করো</span>
+        socket.emit('MESSAGE', chat);
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to send message' });
+      }
+    });</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">👥 Step 7 — GROUP_CREATE Event</div>
+  <div class="r-code">    <span class="r-comment">// ─── GROUP CREATE ─────────────────────────────</span>
+    socket.on('GROUP_CREATE', async (data: {
+      name: string;
+      memberIds: string[];  <span class="r-comment">// user IDs to add</span>
+    }) => {
+      try {
+        const { name, memberIds } = data;
+
+        <span class="r-comment">// Group তৈরি করো</span>
+        const group = await prisma.group.create({
+          data: {
+            name,
+            createdBy: user.id,
+            members: {
+              create: [
+                { userId: user.id, isAdmin: true },  <span class="r-comment">// creator = admin</span>
+                ...memberIds.map(id => ({ userId: id, isAdmin: false })),
+              ],
+            },
+          },
+          include: {
+            members: { include: { user: { select: { id: true, fullName: true } } } },
+          },
+        });
+
+        const roomName = 'group:' + group.id;
+
+        <span class="r-comment">// Creator কে room এ join করাও</span>
+        socket.join(roomName);
+
+        <span class="r-comment">// অন্য online members কে room এ join করাও ও notify করো</span>
+        for (const memberId of memberIds) {
+          const memberClient = clients.get(memberId);
+          if (memberClient) {
+            const memberSocket = io.sockets.sockets.get(memberClient.socketId);
+            if (memberSocket) {
+              memberSocket.join(roomName);
+              io.to(memberClient.socketId).emit('GROUP_ADDED', {
+                group,
+                addedBy: user.id,
+              });
+            }
+          }
+        }
+
+        <span class="r-comment">// Creator কে success জানাও</span>
+        socket.emit('GROUP_CREATED', group);
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to create group' });
+      }
+    });</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">💬 Step 8 — GROUP_MESSAGE Event</div>
+  <div class="r-code">    <span class="r-comment">// ─── GROUP MESSAGE ────────────────────────────</span>
+    socket.on('GROUP_MESSAGE', async (data: {
+      groupId: string;
+      message: string;
+    }) => {
+      try {
+        const { groupId, message } = data;
+
+        <span class="r-comment">// User কি এই group এর member?</span>
+        const membership = await prisma.groupMember.findFirst({
+          where: { groupId, userId: user.id },
+        });
+
+        if (!membership) {
+          return socket.emit('ERROR', { message: 'Not a member of this group' });
+        }
+
+        <span class="r-comment">// Message DB তে save করো</span>
+        const groupMessage = await prisma.groupMessage.create({
+          data: { message, groupId, senderId: user.id },
+          include: {
+            sender: { select: { id: true, fullName: true } },
+            group:  { select: { id: true, name: true } },
+          },
+        });
+
+        <span class="r-comment">// Room এর সব members কে পাঠাও (Redis adapter এর কারণে সব server এ)</span>
+        io.to('group:' + groupId).emit('GROUP_MESSAGE', groupMessage);
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to send group message' });
+      }
+    });</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">📜 Step 9 — GROUP_FETCH_CHATS ও GROUP_ADD_MEMBER</div>
+  <div class="r-code">    <span class="r-comment">// ─── GROUP FETCH CHATS ────────────────────────</span>
+    socket.on('GROUP_FETCH_CHATS', async (data: { groupId: string }) => {
+      try {
+        const { groupId } = data;
+
+        const membership = await prisma.groupMember.findFirst({
+          where: { groupId, userId: user.id },
+        });
+        if (!membership) return socket.emit('ERROR', { message: 'Not a member' });
+
+        const messages = await prisma.groupMessage.findMany({
+          where: { groupId },
+          orderBy: { createdAt: 'asc' },
+          include: { sender: { select: { id: true, fullName: true } } },
+        });
+
+        socket.emit('GROUP_FETCH_CHATS', messages);
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to fetch group chats' });
+      }
+    });
+
+    <span class="r-comment">// ─── GROUP ADD MEMBER ─────────────────────────</span>
+    socket.on('GROUP_ADD_MEMBER', async (data: { groupId: string; userId: string }) => {
+      try {
+        const { groupId, userId } = data;
+
+        <span class="r-comment">// শুধু admin add করতে পারবে</span>
+        const adminCheck = await prisma.groupMember.findFirst({
+          where: { groupId, userId: user.id, isAdmin: true },
+        });
+        if (!adminCheck) return socket.emit('ERROR', { message: 'Only admins can add members' });
+
+        const newMember = await prisma.groupMember.create({
+          data: { groupId, userId, isAdmin: false },
+        });
+
+        <span class="r-comment">// নতুন member online হলে room এ join করাও</span>
+        const newMemberClient = clients.get(userId);
+        if (newMemberClient) {
+          const newMemberSocket = io.sockets.sockets.get(newMemberClient.socketId);
+          if (newMemberSocket) {
+            newMemberSocket.join('group:' + groupId);
+            io.to(newMemberClient.socketId).emit('GROUP_ADDED', { groupId });
+          }
+        }
+
+        <span class="r-comment">// Group members কে notify করো</span>
+        io.to('group:' + groupId).emit('GROUP_MEMBER_ADDED', { groupId, userId });
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to add member' });
+      }
+    });</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">📋 Step 10 — FETCH_CHATS, UNREAD, MESSAGE_LIST</div>
+  <div class="r-code">    <span class="r-comment">// ─── 1-TO-1 FETCH CHAT HISTORY ────────────────</span>
+    socket.on('FETCH_CHATS', async (data: { receiverId: string }) => {
+      try {
+        const { receiverId } = data;
+        const room = await prisma.room.findFirst({
+          where: {
+            OR: [
+              { senderId: user.id, receiverId },
+              { senderId: receiverId, receiverId: user.id },
+            ],
+          },
+        });
+        if (!room) return socket.emit('ERROR', { message: 'Room not found' });
+
+        const chats = await prisma.message.findMany({
+          where: { roomId: room.id },
+          orderBy: { createdAt: 'asc' },
+          include: { sender: { select: { id: true, fullName: true } } },
+        });
+
+        <span class="r-comment">// Mark as read</span>
+        await prisma.message.updateMany({
+          where: { roomId: room.id, receiverId: user.id, isRead: false },
+          data: { isRead: true },
+        });
+
+        socket.emit('FETCH_CHATS', chats);
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to fetch chats' });
+      }
+    });
+
+    <span class="r-comment">// ─── UNREAD MESSAGES ──────────────────────────</span>
+    socket.on('UNREAD_MESSAGES', async (data: { receiverId: string }) => {
+      try {
+        const { receiverId } = data;
+        const room = await prisma.room.findFirst({
+          where: {
+            OR: [
+              { senderId: user.id, receiverId },
+              { senderId: receiverId, receiverId: user.id },
+            ],
+          },
+        });
+        if (!room) return socket.emit('ERROR', { message: 'Room not found' });
+
+        const unread = await prisma.message.findMany({
+          where: { roomId: room.id, receiverId: user.id, isRead: false },
+        });
+
+        socket.emit('UNREAD_MESSAGES', { messages: unread, count: unread.length });
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to fetch unread messages' });
+      }
+    });
+
+    <span class="r-comment">// ─── ALL CONVERSATIONS LIST ───────────────────</span>
+    socket.on('MESSAGE_LIST', async () => {
+      try {
+        <span class="r-comment">// 1-to-1 conversations</span>
+        const rooms = await prisma.room.findMany({
+          where: { OR: [{ senderId: user.id }, { receiverId: user.id }] },
+          include: {
+            message: { orderBy: { createdAt: 'desc' }, take: 1 },
+          },
+        });
+
+        const userIds = rooms.map(room =>
+          room.senderId === user.id ? room.receiverId : room.senderId
+        );
+        const users = await prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, fullName: true, email: true },
+        });
+
+        const directList = rooms.map(room => {
+          const otherId = room.senderId === user.id ? room.receiverId : room.senderId;
+          return {
+            type: 'direct',
+            user: users.find(u => u.id === otherId),
+            lastMessage: room.message[0] || null,
+            isOnline: clients.has(otherId),
+          };
+        });
+
+        <span class="r-comment">// Group conversations</span>
+        const memberships = await prisma.groupMember.findMany({
+          where: { userId: user.id },
+          include: {
+            group: {
+              include: {
+                messages: { orderBy: { createdAt: 'desc' }, take: 1 },
+                members: { include: { user: { select: { id: true, fullName: true } } } },
+              },
+            },
+          },
+        });
+
+        const groupList = memberships.map(m => ({
+          type: 'group',
+          group: {
+            id: m.group.id,
+            name: m.group.name,
+            memberCount: m.group.members.length,
+            isAdmin: m.isAdmin,
+          },
+          lastMessage: m.group.messages[0] || null,
+        }));
+
+        socket.emit('MESSAGE_LIST', { direct: directList, groups: groupList });
+      } catch (err) {
+        socket.emit('ERROR', { message: 'Failed to fetch message list' });
+      }
+    });</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">🔌 Step 11 — Disconnect ও Server Export</div>
+  <div class="r-code">    <span class="r-comment">// ─── DISCONNECT ───────────────────────────────</span>
+    socket.on('disconnect', () => {
+      const client = clients.get(user.id);
+      if (client && client.socketId === socket.id) {
+        clients.delete(user.id);
+        io.emit('userStatus', { userId: user.id, isOnline: false });
+        console.log('User disconnected:', user.id);
+      }
+    });
+  });
+
+  return io;
+};</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">🚀 Step 12 — Server এ Mount করো</div>
+  <div class="r-code"><span class="r-comment">// app.ts</span>
+import express from 'express';
+import http from 'http';
+import { initializeSocketIO } from './socket';
+
+const app = express();
+const server = http.createServer(app);
+
+<span class="r-comment">// async কারণ Redis connection await করতে হবে</span>
+initializeSocketIO(server).then(() => {
+  server.listen(5000, () => {
+    console.log('Server running on port 5000');
+  });
+});</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">📱 Step 13 — Client Side Usage</div>
+  <div class="r-code"><span class="r-comment">// client.ts / React</span>
+import { io } from 'socket.io-client';
+
+const socket = io('http://localhost:5000', {
+  auth: { token: localStorage.getItem('jwt') },
+  transports: ['websocket'],  <span class="r-comment">// Redis adapter এর সাথে best</span>
+});
+
+<span class="r-comment">// ── 1-TO-1 CHAT ──────────────────────────────</span>
+socket.emit('MESSAGE', { receiverId: 'user-456', message: 'হ্যালো!' });
+socket.on('MESSAGE', (chat) => appendToChatUI(chat));
+
+socket.emit('FETCH_CHATS', { receiverId: 'user-456' });
+socket.on('FETCH_CHATS', (chats) => renderChatHistory(chats));
+
+<span class="r-comment">// ── GROUP CHAT ────────────────────────────────</span>
+
+<span class="r-comment">// Group তৈরি করো</span>
+socket.emit('GROUP_CREATE', {
+  name: 'Team Alpha',
+  memberIds: ['user-789', 'user-012'],
+});
+socket.on('GROUP_CREATED', (group) => console.log('Group created:', group));
+socket.on('GROUP_ADDED', (data) => console.log('Added to group:', data.group));
+
+<span class="r-comment">// Group message পাঠাও</span>
+socket.emit('GROUP_MESSAGE', { groupId: 'group-123', message: 'সবাইকে হ্যালো!' });
+socket.on('GROUP_MESSAGE', (msg) => appendToGroupUI(msg));
+
+<span class="r-comment">// Group chat history</span>
+socket.emit('GROUP_FETCH_CHATS', { groupId: 'group-123' });
+socket.on('GROUP_FETCH_CHATS', (messages) => renderGroupHistory(messages));
+
+<span class="r-comment">// নতুন member add করো</span>
+socket.emit('GROUP_ADD_MEMBER', { groupId: 'group-123', userId: 'user-345' });
+
+<span class="r-comment">// ── COMMON ───────────────────────────────────</span>
+socket.on('userStatus', ({ userId, isOnline }) => updateOnlineIndicator(userId, isOnline));
+
+socket.emit('MESSAGE_LIST');
+socket.on('MESSAGE_LIST', ({ direct, groups }) => {
+  renderDirectConversations(direct);
+  renderGroupConversations(groups);
+});
+
+socket.on('ERROR', ({ message }) => showToast(message));
+socket.on('connect_error', (err) => {
+  if (err.message === 'Authentication error') redirectToLogin();
+});</div>
+</div>
+
+<div class="r-section">
+  <div class="r-h2">🗺️ Complete Event Flow</div>
+  <div class="r-code">── STARTUP ──────────────────────────────────────
+Client connects with JWT
+  → Middleware verifies → socket.user = decoded
+  → clients Map এ store
+  → User এর সব groups এ socket.join('group:ID')
+  → io.emit('userStatus', { isOnline: true })
+
+── 1-TO-1 CHAT ──────────────────────────────────
+CLIENT: MESSAGE { receiverId, message }
+  → Room find/create in DB
+  → Message save in DB
+  → Receiver online? → io.to(socketId).emit('MESSAGE')
+  → Sender: socket.emit('MESSAGE') confirmation
+
+── GROUP CHAT ───────────────────────────────────
+CLIENT: GROUP_CREATE { name, memberIds }
+  → DB: Group + GroupMember create
+  → Creator: socket.join('group:ID')
+  → Online members: join('group:ID') + GROUP_ADDED emit
+  → Creator: GROUP_CREATED confirmation
+
+CLIENT: GROUP_MESSAGE { groupId, message }
+  → Membership check
+  → GroupMessage save in DB
+  → io.to('group:ID').emit('GROUP_MESSAGE')
+     ↳ Redis adapter → সব servers এর members পাবে ✅
+
+── REDIS SCALING ─────────────────────────────────
+Server 1 (Alice, Bob connected)
+Server 2 (Charlie, Dave connected)
+
+io.to('group:123').emit('GROUP_MESSAGE', msg)
+  → Redis Pub/Sub → Server 2 কে notify
+  → Charlie ও Dave ও message পাবে ✅
+
+── DISCONNECT ──────────────────────────────────
+  → clients Map থেকে delete
+  → io.emit('userStatus', { isOnline: false })</div>
+  <div class="r-tip">✅ Key Design Decisions: (1) <code>socket.join('group:' + groupId)</code> — connect এর সময়ই সব groups এ join করো। (2) Redis Adapter — multi-server এ group room broadcast কাজ করে। (3) Membership check — শুধু members group message পাঠাতে পারবে। (4) Admin check — শুধু admin নতুন member add করতে পারবে।</div>
+</div>`
+        },
+      ];
+
+      // ======================== STATE ========================
+      let completed = {};
+      try { completed = JSON.parse(localStorage.getItem('sio_done_v1') || '{}'); } catch(e) {}
+      let expandedId = null;
+
+      function save() {
+        try { localStorage.setItem('sio_done_v1', JSON.stringify(completed)); } catch(e) {}
+      }
+
+      function updateProgress() {
+        const done = Object.values(completed).filter(Boolean).length;
+        const pct = Math.round((done / TOTAL) * 100);
+        document.getElementById('pText').textContent = done + '/' + TOTAL + ' সম্পন্ন (' + pct + '%)';
+        document.getElementById('pFill').style.width = pct + '%';
+      }
+
+      function copyText(text, btn) {
+        navigator.clipboard.writeText(text).then(() => {
+          const orig = btn.textContent;
+          btn.textContent = '✓ হয়েছে';
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        }).catch(() => {
+          const orig = btn.textContent;
+          btn.textContent = '✗';
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        });
+      }
+
+      function openReader(id, srcEvent) {
+        if (srcEvent) srcEvent.stopPropagation();
+        const t = TOPICS.find(x => x.id === id);
+        if (!t) return;
+        const ph = PHASES[t.phase];
+        const prev = TOPICS.find(x => x.id === id - 1);
+        const next = TOPICS.find(x => x.id === id + 1);
+
+        const panel = document.getElementById('readerPanel');
+        panel.innerHTML =
+          '<div class="reader-header">' +
+            '<div class="rh-left">' +
+              '<div class="rh-phase" style="color:' + ph.color + '">' + ph.phase + ' — ' + ph.title + '</div>' +
+              '<div class="rh-title">' + t.name + '</div>' +
+            '</div>' +
+            '<span class="rh-num" style="background:' + ph.color + '22;color:' + ph.color + '">#' + t.id + '</span>' +
+            '<button class="close-btn" id="rdrClose">✕</button>' +
+          '</div>' +
+          '<div class="reader-body" id="rdrBody">' + t.tutorial + '</div>' +
+          '<div class="reader-footer">' +
+            '<button class="nav-btn" id="rdrPrev"' + (prev ? '' : ' disabled') + '>← আগের</button>' +
+            '<button class="nav-btn primary" id="rdrClose2">বন্ধ করুন</button>' +
+            '<button class="nav-btn" id="rdrNext"' + (next ? '' : ' disabled') + '>পরের →</button>' +
+          '</div>';
+
+        document.getElementById('rdrClose').onclick = closeReader;
+        document.getElementById('rdrClose2').onclick = closeReader;
+        if (prev) document.getElementById('rdrPrev').onclick = function() { openReader(id - 1); };
+        if (next) document.getElementById('rdrNext').onclick = function() { openReader(id + 1); };
+
+        document.querySelectorAll('#rdrBody .r-code').forEach(function(block) {
+          var codeText = block.innerText || block.textContent;
+          var btn = document.createElement('button');
+          btn.className = 'cpbtn';
+          btn.textContent = 'কপি';
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            copyText(codeText.trim(), btn);
+          });
+          block.appendChild(btn);
+        });
+
+        const overlay = document.getElementById('readerOverlay');
+        overlay.classList.add('active');
+        overlay.scrollTop = 0;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeReader() {
+        document.getElementById('readerOverlay').classList.remove('active');
+        document.body.style.overflow = '';
+      }
+
+      document.getElementById('readerOverlay').addEventListener('click', function(e) {
+        if (e.target === this) closeReader();
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeReader();
+      });
+
+      function setDotStyle(card, color, isDone) {
+        card.style.setProperty('--dot-color', color);
+        card.style.setProperty('--dot-bg', isDone ? color : 'var(--bg-deep)');
+        card.style.setProperty('--dot-shadow', isDone ? '0 0 8px ' + color : 'none');
+      }
+
+      function render() {
+        const el = document.getElementById('roadmap');
+        el.innerHTML = '';
+        let currentPhaseIdx = -1;
+        let timelineDiv = null;
+
+        TOPICS.forEach(function(t) {
+          if (t.phase !== currentPhaseIdx) {
+            currentPhaseIdx = t.phase;
+            const ph = PHASES[currentPhaseIdx];
+            const phaseDiv = document.createElement('div');
+            phaseDiv.className = 'phase';
+
+            const phaseHead = document.createElement('div');
+            phaseHead.className = 'phase-head';
+            phaseHead.innerHTML =
+              '<div class="phase-ico" style="background:' + ph.color + '10;border-color:' + ph.color + '">' + ph.icon + '</div>' +
+              '<div>' +
+                '<div class="phase-lbl" style="color:' + ph.color + '">' + ph.phase + '</div>' +
+                '<div class="phase-ttl">' + ph.title + '</div>' +
+              '</div>';
+            phaseDiv.appendChild(phaseHead);
+
+            timelineDiv = document.createElement('div');
+            timelineDiv.className = 'timeline';
+            timelineDiv.style.borderColor = ph.color + '20';
+            phaseDiv.appendChild(timelineDiv);
+            el.appendChild(phaseDiv);
+          }
+
+          const ph = PHASES[t.phase];
+          const isOpen = expandedId === t.id;
+          const isDone = !!completed[t.id];
+
+          const card = document.createElement('div');
+          card.className = 'tcard' + (isOpen ? ' open' : '') + (isDone ? ' done' : '');
+          setDotStyle(card, ph.color, isDone);
+
+          const ttop = document.createElement('div');
+          ttop.className = 'ttop';
+
+          const tleft = document.createElement('div');
+          tleft.className = 'tleft';
+
+          const tnum = document.createElement('span');
+          tnum.className = 'tnum';
+          tnum.style.background = ph.color + '18';
+          tnum.style.color = ph.color;
+          tnum.textContent = '#' + t.id;
+
+          const tname = document.createElement('span');
+          tname.className = 'tname';
+          tname.textContent = t.name;
+
+          tleft.appendChild(tnum);
+          tleft.appendChild(tname);
+
+          const tright = document.createElement('div');
+          tright.className = 'tright';
+
+          const readbtn = document.createElement('button');
+          readbtn.className = 'readbtn';
+          readbtn.style.borderColor = ph.color + '50';
+          readbtn.style.color = ph.color;
+          readbtn.textContent = '📖 পড়ুন';
+          readbtn.addEventListener('click', (function(tid) {
+            return function(e) { openReader(tid, e); };
+          })(t.id));
+
+          const chkbtn = document.createElement('button');
+          chkbtn.className = 'chkbtn' + (isDone ? ' on' : '');
+          chkbtn.style.borderColor = ph.color;
+          if (isDone) { chkbtn.style.background = ph.color; chkbtn.textContent = '✓'; }
+          chkbtn.addEventListener('click', (function(tid) {
+            return function(e) {
+              e.stopPropagation();
+              completed[tid] = !completed[tid];
+              save();
+              render();
+            };
+          })(t.id));
+
+          const arr = document.createElement('span');
+          arr.className = 'arr';
+          arr.textContent = '▾';
+
+          tright.appendChild(readbtn);
+          tright.appendChild(chkbtn);
+          tright.appendChild(arr);
+          ttop.appendChild(tleft);
+          ttop.appendChild(tright);
+
+          const tdetails = document.createElement('div');
+          tdetails.className = 'tdetails';
+
+          const dlabel = document.createElement('div');
+          dlabel.className = 'dlabel';
+          dlabel.textContent = '📋 মূল বিষয়:';
+          tdetails.appendChild(dlabel);
+
+          t.points.forEach(function(p) {
+            const ditem = document.createElement('div');
+            ditem.className = 'ditem';
+            ditem.style.borderColor = ph.color + '30';
+            ditem.textContent = p;
+            tdetails.appendChild(ditem);
+          });
+
+          const clabel = document.createElement('div');
+          clabel.className = 'clabel';
+          clabel.textContent = '💻 কমান্ড / কোড:';
+          tdetails.appendChild(clabel);
+
+          const cblock = document.createElement('div');
+          cblock.className = 'cblock';
+
+          const cpbtn = document.createElement('button');
+          cpbtn.className = 'cpbtn';
+          cpbtn.textContent = 'কপি';
+          (function(cmdText, btn) {
+            btn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              copyText(cmdText, btn);
+            });
+          })(t.cmd, cpbtn);
+
+          const cblockText = document.createElement('span');
+          cblockText.className = 'cblock-text';
+          cblockText.textContent = t.cmd;
+
+          cblock.appendChild(cpbtn);
+          cblock.appendChild(cblockText);
+          tdetails.appendChild(cblock);
+
+          card.addEventListener('click', (function(tid) {
+            return function() {
+              expandedId = expandedId === tid ? null : tid;
+              render();
+            };
+          })(t.id));
+
+          card.appendChild(ttop);
+          card.appendChild(tdetails);
+          timelineDiv.appendChild(card);
+        });
+
+        updateProgress();
+      }
+
+      render();
+    </script>
+  </body>
+</html>
